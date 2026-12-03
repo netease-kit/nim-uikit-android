@@ -21,6 +21,7 @@ import com.netease.yunxin.app.im.utils.Constant;
 import com.netease.yunxin.app.im.utils.DataUtils;
 import com.netease.yunxin.app.im.welcome.WelcomeActivity;
 import com.netease.yunxin.kit.alog.ALog;
+import com.netease.yunxin.kit.chatkit.IMKitConfigCenter;
 import com.netease.yunxin.kit.chatkit.ui.ChatKitClient;
 import com.netease.yunxin.kit.common.ui.utils.AppLanguageConfig;
 import com.netease.yunxin.kit.corekit.im2.IMKitClient;
@@ -52,6 +53,8 @@ public class IMApplication extends MultiDexApplication {
 
     //初始化IM UIKit
     initUIKit();
+    // 关闭 AI 助聊（回复灵感）入口：输入栏 AI 图标、「+」菜单项与助聊面板均不再展示
+    IMKitConfigCenter.setEnableAIChatHelper(false);
     // 注册个人页面到路由，点击个人头像根据路由地址跳转到该页面
     XKitRouter.registerRouter(RouterConstant.PATH_MINE_INFO_PAGE, MineInfoActivity.class);
   }

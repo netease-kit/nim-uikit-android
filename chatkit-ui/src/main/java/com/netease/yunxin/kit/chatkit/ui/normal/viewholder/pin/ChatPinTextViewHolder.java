@@ -15,6 +15,7 @@ import com.netease.yunxin.kit.chatkit.ui.databinding.ChatBasePinViewHolderBindin
 import com.netease.yunxin.kit.chatkit.ui.databinding.ChatPinTextViewHolderBinding;
 import com.netease.yunxin.kit.chatkit.ui.interfaces.IMessageItemClickListener;
 import com.netease.yunxin.kit.chatkit.ui.model.ChatMessageBean;
+import com.netease.yunxin.kit.chatkit.ui.textSelectionHelper.TextLayoutUtils;
 import com.netease.yunxin.kit.chatkit.ui.view.MarkDownViwUtils;
 
 /** view holder for Text message */
@@ -85,5 +86,6 @@ public class ChatPinTextViewHolder extends ChatBasePinViewHolder {
         },
         position,
         currentMessage);
+    TextLayoutUtils.limitLinesWithEllipsis(textBinding.messageText, 3);
   }
 }

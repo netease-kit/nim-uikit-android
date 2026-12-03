@@ -48,11 +48,13 @@ public class BottomActionFactory {
             ActionConstants.ACTION_TYPE_CAMERA,
             R.drawable.ic_shoot,
             R.string.chat_message_more_shoot));
-    actions.add(
-        new ActionItem(
-            ActionConstants.ACTION_TYPE_LOCATION,
-            R.drawable.ic_location,
-            R.string.chat_message_location));
+    if (IMKitConfigCenter.getEnableLocationMessage()) {
+      actions.add(
+          new ActionItem(
+              ActionConstants.ACTION_TYPE_LOCATION,
+              R.drawable.ic_location,
+              R.string.chat_message_location));
+    }
     actions.add(
         new ActionItem(
             ActionConstants.ACTION_TYPE_FILE, R.drawable.ic_send_file, R.string.chat_message_file));

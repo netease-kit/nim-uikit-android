@@ -6,6 +6,7 @@ package com.netease.yunxin.kit.contactkit.ui.search.page;
 
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -158,7 +159,7 @@ public abstract class BaseSearchActivity extends BaseLocalActivity {
 
   // 初始化数据
   private void initData() {
-    searchHandler = new Handler();
+    searchHandler = new Handler(Looper.getMainLooper());
     viewModel = new ViewModelProvider(this).get(SearchViewModel.class);
     viewModel.setRouter(routerFriend, routerTeam);
     viewModel

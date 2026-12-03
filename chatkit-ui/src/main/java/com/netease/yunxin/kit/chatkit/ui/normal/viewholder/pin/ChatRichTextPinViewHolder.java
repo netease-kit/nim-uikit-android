@@ -14,6 +14,7 @@ import com.netease.yunxin.kit.chatkit.ui.databinding.ChatBasePinViewHolderBindin
 import com.netease.yunxin.kit.chatkit.ui.databinding.ChatRichTextPinViewHolderBinding;
 import com.netease.yunxin.kit.chatkit.ui.interfaces.IMessageItemClickListener;
 import com.netease.yunxin.kit.chatkit.ui.model.ChatMessageBean;
+import com.netease.yunxin.kit.chatkit.ui.textSelectionHelper.TextLayoutUtils;
 
 public class ChatRichTextPinViewHolder extends ChatBasePinViewHolder {
 
@@ -74,6 +75,8 @@ public class ChatRichTextPinViewHolder extends ChatBasePinViewHolder {
             },
             position,
             null);
+        // 富文本内容与文本消息保持一致：最多 3 行，超出补省略号
+        TextLayoutUtils.limitLinesWithEllipsis(viewBinding.messageContent, 2);
       }
     }
   }

@@ -12,9 +12,10 @@ import androidx.lifecycle.MutableLiveData;
 import com.netease.nimlib.sdk.v2.team.V2NIMTeamListener;
 import com.netease.nimlib.sdk.v2.team.enums.V2NIMTeamType;
 import com.netease.nimlib.sdk.v2.team.model.V2NIMTeam;
+import com.netease.nimlib.sdk.v2.user.V2NIMUser;
 import com.netease.yunxin.kit.alog.ALog;
 import com.netease.yunxin.kit.chatkit.impl.TeamListenerImpl;
-import com.netease.yunxin.kit.chatkit.model.TeamMemberWithUserInfo;
+import com.netease.yunxin.kit.chatkit.repo.ContactRepo;
 import com.netease.yunxin.kit.chatkit.repo.TeamRepo;
 import com.netease.yunxin.kit.common.ui.utils.ToastX;
 import com.netease.yunxin.kit.common.ui.viewmodel.BaseViewModel;
@@ -31,8 +32,7 @@ public class TeamProfileViewModel extends BaseViewModel {
 
   private final MutableLiveData<FetchResult<V2NIMTeam>> teamLiveData = new MutableLiveData<>();
 
-  private final MutableLiveData<FetchResult<TeamMemberWithUserInfo>> teamOwnerLiveData =
-      new MutableLiveData<>();
+  private final MutableLiveData<FetchResult<V2NIMUser>> teamOwnerLiveData = new MutableLiveData<>();
 
   private final MutableLiveData<FetchResult<String>> toTeamChat = new MutableLiveData<>();
 
@@ -54,7 +54,7 @@ public class TeamProfileViewModel extends BaseViewModel {
     return toTeamChat;
   }
 
-  public MutableLiveData<FetchResult<TeamMemberWithUserInfo>> getTeamOwnerLiveData() {
+  public MutableLiveData<FetchResult<V2NIMUser>> getTeamOwnerLiveData() {
     return teamOwnerLiveData;
   }
 
@@ -99,7 +99,11 @@ public class TeamProfileViewModel extends BaseViewModel {
         });
   }
 
-  // 从云端更新用户信息，保证用户信息最新
+  /**
+   * 查询群主用户信息。
+   *
+   * <p>群名片页可能在「搜索加入群组」流程中打开，此时用户尚未入群、没有群成员缓存， 因此这里直接查用户信息（而不是群成员信息）；好友备注由页面从好友缓存读取。
+   */
   public void getTeamOwner(String teamOwner) {
     ALog.d(LIB_TAG, TAG, "getTeamOwner:" + teamOwner);
     if (TextUtils.isEmpty(teamOwner)) {
@@ -107,17 +111,14 @@ public class TeamProfileViewModel extends BaseViewModel {
     }
     List<String> accountList = new ArrayList<>();
     accountList.add(teamOwner);
-    TeamRepo.getTeamMemberListWithUserInfoByIds(
-        teamId,
-        V2NIMTeamType.V2NIM_TEAM_TYPE_NORMAL,
+    ContactRepo.getUserInfo(
         accountList,
-        new FetchCallback<List<TeamMemberWithUserInfo>>() {
+        new FetchCallback<List<V2NIMUser>>() {
 
           @Override
-          public void onSuccess(@Nullable List<TeamMemberWithUserInfo> data) {
+          public void onSuccess(@Nullable List<V2NIMUser> data) {
             if (data != null && !data.isEmpty()) {
-              FetchResult<TeamMemberWithUserInfo> fetchResult =
-                  new FetchResult<>(LoadStatus.Success);
+              FetchResult<V2NIMUser> fetchResult = new FetchResult<>(LoadStatus.Success);
               fetchResult.setData(data.get(0));
               teamOwnerLiveData.setValue(fetchResult);
             }
@@ -125,10 +126,7 @@ public class TeamProfileViewModel extends BaseViewModel {
 
           @Override
           public void onError(int errorCode, @Nullable String errorMsg) {
-            ALog.e(
-                LIB_TAG,
-                TAG,
-                "getTeamMemberListWithUserInfoByIds,onError:" + errorCode + "," + errorMsg);
+            ALog.e(LIB_TAG, TAG, "getUserInfo,onError:" + errorCode + "," + errorMsg);
           }
         });
   }

@@ -57,7 +57,7 @@
     <!-- join & invite mode setting -->
     <string name="team_join_mode_title">进群模式</string>
     <string name="team_join_team_title">入群邀请需同意</string>
-    <string name="team_join_team_subscribe">开启后，拉入入群， 需被邀请人同意后才可成功</string>
+    <string name="team_join_team_subscribe">开启后，拉人入群，需被邀请人同意后才可成功</string>
     <string name="team_invite_team_title">入群审核</string>
     <string name="team_invite_team_subscribe">开启后，成员入群时需要群主或管理同意后才可加入</string>
 

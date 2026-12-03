@@ -53,6 +53,8 @@ public abstract class BaseUserInfoActivity extends BaseLocalActivity {
     rootView = initViewAndGetRootView(savedInstanceState);
     checkViews();
     setContentView(rootView);
+    // 好友信息页：状态栏/导航栏统一为白色（原状态栏走主题白色，这里显式对齐底部导航栏）
+    changeSystemBarColor(R.color.color_white);
     titleBar.setOnBackIconClickListener(v -> onBackPressed());
     initView();
     initData();

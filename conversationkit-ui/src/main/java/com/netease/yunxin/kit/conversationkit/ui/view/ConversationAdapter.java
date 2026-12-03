@@ -27,6 +27,9 @@ import java.util.List;
 /** 会话列表适配器 */
 public class ConversationAdapter extends RecyclerView.Adapter<BaseViewHolder> {
 
+  // 当前处于绑定状态的分组栏 holder：选中态/未读数变化时直接更新，避免整项刷新动画
+  private ConversationGroupBarViewHolder groupBarViewHolder;
+
   private static final int VIEW_TYPE_CONVERSATION_GROUP_BAR = -10001;
   private final String TAG = "ConversationAdapter";
   // 默认使用默认的viewHolder工厂,用于创建viewHolder
@@ -86,14 +89,22 @@ public class ConversationAdapter extends RecyclerView.Adapter<BaseViewHolder> {
     if (hadGroupBar != hasGroupBar || oldGroupBarPosition != getGroupBarPosition()) {
       refreshDataSet();
     } else if (hasGroupBar && (groupsChanged || selectedChanged)) {
-      refreshItem(getGroupBarPosition());
+      // 直接更新已绑定的分组栏，不发起 notifyItemChanged（会触发默认变更动画，看起来像"刷新"）
+      bindGroupBar();
     }
   }
 
   public void setSelectedGroupId(String selectedGroupId) {
     this.selectedGroupId = selectedGroupId;
     if (hasGroupBar()) {
-      notifyItemChanged(getGroupBarPosition());
+      bindGroupBar();
+    }
+  }
+
+  /** 直接刷新已绑定的分组栏，避免 notifyItemChanged 引起的整项变更动画 */
+  private void bindGroupBar() {
+    if (groupBarViewHolder != null) {
+      groupBarViewHolder.bind(conversationGroupList, selectedGroupId, groupClickListener);
     }
   }
 
@@ -369,14 +380,19 @@ public class ConversationAdapter extends RecyclerView.Adapter<BaseViewHolder> {
   @Override
   public void onBindViewHolder(@NonNull BaseViewHolder holder, int position) {
     if (position == getGroupBarPosition() && holder instanceof ConversationGroupBarViewHolder) {
-      ((ConversationGroupBarViewHolder) holder)
-          .bind(
-              conversationGroupList,
-              selectedGroupId,
-              groupClickListener);
+      groupBarViewHolder = (ConversationGroupBarViewHolder) holder;
+      groupBarViewHolder.bind(conversationGroupList, selectedGroupId, groupClickListener);
     } else {
       holder.onBindData(this.getData(position), position);
       holder.setItemOnClickListener(clickListener);
+    }
+  }
+
+  @Override
+  public void onViewRecycled(@NonNull BaseViewHolder holder) {
+    super.onViewRecycled(holder);
+    if (holder == groupBarViewHolder) {
+      groupBarViewHolder = null;
     }
   }
 

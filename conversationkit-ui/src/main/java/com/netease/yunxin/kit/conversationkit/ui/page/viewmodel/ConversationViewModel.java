@@ -800,5 +800,10 @@ public class ConversationViewModel extends BaseViewModel {
       ContactRepo.removeContactListener(contactListener);
       AIUserManager.removeAIUserChangeListener(aiUserChangeListener);
     }
+    // 在线状态监听必须与构造中的注册成对解绑，
+    // 否则单例 OnlineStatusManager 会一直持有本 ViewModel
+    if (IMKitConfigCenter.getEnableOnlineStatus()) {
+      OnlineStatusManager.removeUserOnlineListener(onlineListener);
+    }
   }
 }

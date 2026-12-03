@@ -83,16 +83,22 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="@dimen/dimen_60_dp"/>
 
+        <!-- 宽度随内容自适应：英文等长文案需要单行完整展示，最小宽度保证短文案不变形 -->
         <TextView
             android:id="@+id/error_button"
-            android:layout_width="@dimen/dimen_80_dp"
+            android:layout_width="wrap_content"
             android:layout_height="32dp"
+            android:minWidth="@dimen/dimen_80_dp"
+            android:paddingStart="@dimen/dimen_16_dp"
+            android:paddingEnd="@dimen/dimen_16_dp"
             android:text="@string/chat_ai_helper_error_try"
             android:textSize="@dimen/text_size_14"
             android:textColor="@color/color_333333"
             android:background="@drawable/bg_corner_white"
             android:layout_marginTop="@dimen/dimen_12_dp"
             android:gravity="center"
+            android:maxLines="1"
+            android:singleLine="true"
             android:layout_gravity="center_horizontal"/>
     </LinearLayout>
     <LinearLayout

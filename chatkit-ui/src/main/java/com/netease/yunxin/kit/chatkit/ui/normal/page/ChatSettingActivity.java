@@ -61,7 +61,7 @@ public class ChatSettingActivity extends BaseLocalActivity {
   protected void onCreate(@Nullable Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     EventCenter.registerEventNotify(closeEventNotify);
-    changeStatusBarColor(R.color.color_eef1f4);
+    changeSystemBarColor(R.color.color_eef1f4);
     binding = NormalChatSettingActivityBinding.inflate(getLayoutInflater());
     viewModel = new ViewModelProvider(this).get(ChatSettingViewModel.class);
     setContentView(binding.getRoot());
