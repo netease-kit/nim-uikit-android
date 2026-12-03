@@ -7,6 +7,9 @@ package com.netease.yunxin.kit.conversationkit.ui.page;
 import static com.netease.yunxin.kit.conversationkit.ui.common.ConversationConstant.LIB_TAG;
 
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -94,7 +97,16 @@ public abstract class ConversationBaseFragment extends BaseFragment implements I
   private boolean conversationGroupBarBound;
   private boolean conversationGroupEnabled;
   private boolean conversationGroupStateInitialized;
+  // 当前选中的分组，用于判断分组是否真的发生了切换
+  private String currentGroupId;
   protected List<ConversationBean> sourceConversationList = new ArrayList<>();
+
+  // 会话列表渲染节流：数据变更即时合并到 sourceConversationList，上屏（setData→DiffUtil）按窗口合并，
+  // 避免登录同步/在线状态回推期间每条事件都整表 diff（实测 14s 内 140 次、累计 315ms 主线程）
+  private static final long RENDER_MIN_INTERVAL_MS = 100;
+  private final Handler renderHandler = new Handler(Looper.getMainLooper());
+  private boolean renderScheduled;
+  private long lastRenderAt;
   // 会话页面顶部TitleBar
   protected TitleBarView titleBarView;
   // 网络错误View，断网情况下设置显示。子类可个性化定制，父类值根据业务数据控制是否展示
@@ -321,7 +333,7 @@ public abstract class ConversationBaseFragment extends BaseFragment implements I
             if (result.getLoadStatus() == LoadStatus.Success) {
               ALog.d(LIB_TAG, TAG, "ChangeLiveData");
               updateSourceConversations(result.getData());
-              renderConversationGroupList();
+              requestRenderConversationList();
             }
             updateEmptyView();
           }
@@ -375,7 +387,7 @@ public abstract class ConversationBaseFragment extends BaseFragment implements I
               if (conversationGroupViewModel != null) {
                 conversationGroupViewModel.removeCachedConversations(result.getData());
               }
-              renderConversationGroupList();
+              requestRenderConversationList();
             }
             updateEmptyView();
           }
@@ -442,6 +454,11 @@ public abstract class ConversationBaseFragment extends BaseFragment implements I
               if (!isConversationGroupEnabled()) {
                 return;
               }
+              String nextGroupId = group != null ? group.getId() : ConversationGroupBean.ID_ALL;
+              boolean groupChanged = !TextUtils.equals(currentGroupId, nextGroupId);
+              currentGroupId = nextGroupId;
+              // 记录切换前分组栏是否吸顶：切换后保持同样的展示方式
+              boolean keepSticky = groupChanged && conversationView.isGroupBarSticky();
               if (group != null) {
                 conversationView.setSelectedConversationGroup(group.getId());
                 if (group.getType() == ConversationGroupType.CUSTOM) {
@@ -452,6 +469,11 @@ public abstract class ConversationBaseFragment extends BaseFragment implements I
                 }
               }
               renderConversationGroupList();
+              if (groupChanged) {
+                // 切换分组后回到列表首页：分组栏吸顶时保持吸顶，否则回到列表内原位置
+                conversationView.post(
+                    () -> conversationView.scrollToConversationsStart(keepSticky));
+              }
             });
     conversationGroupViewModel
         .getGroupConversationLiveData()
@@ -517,7 +539,26 @@ public abstract class ConversationBaseFragment extends BaseFragment implements I
     renderConversationGroupList(true);
   }
 
+  /** 增量事件触发的渲染：100ms 窗口内合并，首次立即、之后每窗口一次（尾触发保证最终一致） */
+  private void requestRenderConversationList() {
+    if (conversationView == null || renderScheduled) {
+      return;
+    }
+    long delay = Math.max(0, RENDER_MIN_INTERVAL_MS - (SystemClock.uptimeMillis() - lastRenderAt));
+    renderScheduled = true;
+    renderHandler.postDelayed(this::doRenderConversationList, delay);
+  }
+
+  private void doRenderConversationList() {
+    renderScheduled = false;
+    if (!isAdded() || getView() == null || conversationView == null) {
+      return;
+    }
+    renderConversationGroupList(true);
+  }
+
   private void renderConversationGroupList(boolean syncConversations) {
+    lastRenderAt = SystemClock.uptimeMillis();
     ALog.d(
         UNREAD_TAG,
         "fragment renderConversationGroupList sync="
@@ -772,6 +813,8 @@ public abstract class ConversationBaseFragment extends BaseFragment implements I
 
   @Override
   public void onDestroyView() {
+    renderHandler.removeCallbacksAndMessages(null);
+    renderScheduled = false;
     UserAIBotManager.removeEventListener(userAIBotEventListener);
     conversationGroupBarBound = false;
     conversationGroupStateInitialized = false;

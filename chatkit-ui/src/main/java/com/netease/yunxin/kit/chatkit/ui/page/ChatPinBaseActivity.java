@@ -228,7 +228,7 @@ public abstract class ChatPinBaseActivity extends BaseLocalActivity {
             });
 
     // 监听附件下载进度
-    viewModel.getAttachmentProgressLiveData().observeForever(this::onAttachmentUpdateProgress);
+    viewModel.getAttachmentProgressLiveData().observe(this, this::onAttachmentUpdateProgress);
 
     if (TextUtils.isEmpty(mSessionId)
         || mSessionType == V2NIMConversationType.V2NIM_CONVERSATION_TYPE_UNKNOWN) {

@@ -11,6 +11,7 @@ import android.graphics.Rect;
 import android.util.TypedValue;
 import android.view.View;
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.netease.yunxin.kit.contactkit.ui.R;
@@ -46,11 +47,11 @@ public class SuspensionDecoration extends RecyclerView.ItemDecoration {
     mData = datas;
     mPaint = new Paint();
     mBounds = new Rect();
-    colorTitleBg = context.getResources().getColor(R.color.color_white);
+    colorTitleBg = ContextCompat.getColor(context, R.color.color_white);
     colorTitleBottomLine =
-        context.getResources().getColor(DEFAULT_COLOR_TITLE_BOTTOM_LINE_COLOR_RES);
-    colorTitleFont = context.getResources().getColor(R.color.color_b3b7bc);
-    indexDecorationBg = context.getResources().getColor(DEFAULT_INDEX_DECORATION_BG_RES);
+        ContextCompat.getColor(context, DEFAULT_COLOR_TITLE_BOTTOM_LINE_COLOR_RES);
+    colorTitleFont = ContextCompat.getColor(context, R.color.color_b3b7bc);
+    indexDecorationBg = ContextCompat.getColor(context, DEFAULT_INDEX_DECORATION_BG_RES);
     mTitleHeight =
         (int)
             TypedValue.applyDimension(

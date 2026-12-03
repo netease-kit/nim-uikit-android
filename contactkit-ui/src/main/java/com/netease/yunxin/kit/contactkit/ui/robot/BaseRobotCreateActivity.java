@@ -27,8 +27,10 @@ import com.netease.yunxin.kit.contactkit.ui.ContactConstant;
 import com.netease.yunxin.kit.contactkit.ui.R;
 import com.netease.yunxin.kit.contactkit.ui.model.RobotInfoBean;
 import com.netease.yunxin.kit.contactkit.ui.utils.ColorUtils;
+import com.netease.yunxin.kit.contactkit.ui.utils.RobotUtils;
 import com.netease.yunxin.kit.corekit.im2.extend.FetchCallback;
 import com.netease.yunxin.kit.corekit.im2.utils.RouterConstant;
+import com.netease.yunxin.kit.corekit.route.XKitRouter;
 import java.io.File;
 
 /**
@@ -151,7 +153,7 @@ public abstract class BaseRobotCreateActivity extends BaseLocalActivity {
             });
 
     // 进入页面时就生成 accid，整个创建流程复用同一个值
-    pendingAccid = com.netease.yunxin.kit.contactkit.ui.utils.RobotUtils.generateAccid();
+    pendingAccid = RobotUtils.generateAccid();
     String intentName = getIntent().getStringExtra(RouterConstant.KEY_ROBOT_NAME);
     pendingName = intentName;
     pendingAvatarUrl = null;
@@ -260,7 +262,7 @@ public abstract class BaseRobotCreateActivity extends BaseLocalActivity {
 
   /** 创建成功后跳转到机器人信息页，子类可覆写以指定不同路由 */
   protected void navigateToRobotInfo() {
-    com.netease.yunxin.kit.corekit.route.XKitRouter.withKey(getRobotInfoRouterPath())
+    XKitRouter.withKey(getRobotInfoRouterPath())
         .withContext(this)
         .withParam(RouterConstant.KEY_ACCOUNT_ID_KEY, pendingAccid)
         .withParam(RouterConstant.KEY_ROBOT_NAME, pendingName)

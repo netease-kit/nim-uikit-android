@@ -8,11 +8,13 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import com.netease.yunxin.kit.alog.ALog;
 import com.netease.yunxin.kit.common.ui.action.ActionItem;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
 
 public class MapNavigator {
+  private static final String TAG = "MapNavigator";
   public static final String PACKAGE_NAME_GAODE = "com.autonavi.minimap";
   public static final String PACKAGE_NAME_TENCENT = "com.tencent.map";
 
@@ -41,7 +43,7 @@ public class MapNavigator {
               0);
       context.startActivity(intent);
     } catch (URISyntaxException e) {
-      e.printStackTrace();
+      ALog.e(TAG, "exception", e);
     } catch (ActivityNotFoundException activityNotFoundException) {
       Uri uri = Uri.parse("market://details?id=" + PACKAGE_NAME_GAODE);
       Intent marketIntent = new Intent(Intent.ACTION_VIEW, uri);
@@ -72,7 +74,7 @@ public class MapNavigator {
       Intent intent = Intent.parseUri(tencentUri, 0);
       context.startActivity(intent);
     } catch (URISyntaxException e) {
-      e.printStackTrace();
+      ALog.e(TAG, "exception", e);
     } catch (ActivityNotFoundException activityNotFoundException) {
       //市场下载
       Uri uri = Uri.parse("market://details?id=" + PACKAGE_NAME_TENCENT);

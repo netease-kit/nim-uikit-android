@@ -58,11 +58,11 @@ public class ChatForwardBaseActivity extends BaseLocalActivity {
       finish();
     }
     viewModel = new ViewModelProvider(this).get(ChatForwardMsgViewModel.class);
-    viewModel.getMessageLiveData().observeForever(this::onMessageLoad);
+    viewModel.getMessageLiveData().observe(this, this::onMessageLoad);
     viewModel.downloadFile(messageInfo);
     viewModel
         .getAttachmentProgressMutableLiveData()
-        .observeForever(this::onAttachmentUpdateProgress);
+        .observe(this, this::onAttachmentUpdateProgress);
   }
 
   private void initView() {

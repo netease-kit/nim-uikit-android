@@ -79,7 +79,7 @@ public abstract class BaseTeamManagerActivity extends BaseLocalActivity {
     super.onCreate(savedInstanceState);
     rootView = initViewAndGetRootView(savedInstanceState);
     setContentView(rootView);
-    changeStatusBarColor(R.color.color_team_page_bg);
+    changeSystemBarColor(R.color.color_team_page_bg);
     initData();
   }
 

@@ -5,6 +5,7 @@
 package com.netease.yunxin.kit.chatkit.ui.fun.search;
 
 import android.os.Bundle;
+import androidx.lifecycle.ViewModelProvider;
 import com.netease.nimlib.sdk.v2.conversation.enums.V2NIMConversationType;
 import com.netease.nimlib.sdk.v2.message.V2NIMMessage;
 import com.netease.yunxin.kit.chatkit.ui.R;
@@ -24,8 +25,8 @@ public class FunChatSearchDateActivity extends FunDateSelectActivity {
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-    changeStatusBarColor(R.color.fun_chat_secondary_page_bg_color);
-    chatSearchDateViewModel = new ChatSearchDateViewModel();
+    changeSystemBarColor(R.color.fun_chat_secondary_page_bg_color);
+    chatSearchDateViewModel = new ViewModelProvider(this).get(ChatSearchDateViewModel.class);
     conversationId = getIntent().getStringExtra(RouterConstant.KEY_SESSION_ID);
     if (conversationId == null) {
       finish();

@@ -72,6 +72,8 @@ public class AitService {
   private long readTimeQueryVersion;
 
   private ChatListener messageObserver;
+  // 登录状态监听：保持引用，避免重复 init 时叠加注册，并便于释放
+  private V2NIMLoginDetailListener loginDetailListener;
   private LocalConversationListenerImpl localConversationListener;
   private ConversationListenerImpl conversationListener;
 
@@ -90,77 +92,82 @@ public class AitService {
       ALog.d(ChatKitUIConstant.LIB_TAG, TAG, "init");
       mContext = context;
       // 监听登录状态
-      IMKitClient.addLoginDetailListener(
-          new V2NIMLoginDetailListener() {
-            @Override
-            public void onConnectStatus(V2NIMConnectStatus status) {
-              ALog.d(ChatKitUIConstant.LIB_TAG, TAG, "onConnectStatus:" + status.name());
-              if (!IMKitConfigCenter.getEnableAtMessage()) {
-                return;
-              }
-              if (status == V2NIMConnectStatus.V2NIM_CONNECT_STATUS_CONNECTED) {
-                resetReadTimeQueryState();
-                if (!hasRegister) {
-                  registerObserver();
-                  hasRegister = true;
+      if (loginDetailListener == null) {
+        loginDetailListener =
+            new V2NIMLoginDetailListener() {
+              @Override
+              public void onConnectStatus(V2NIMConnectStatus status) {
+                ALog.d(ChatKitUIConstant.LIB_TAG, TAG, "onConnectStatus:" + status.name());
+                if (!IMKitConfigCenter.getEnableAtMessage()) {
+                  return;
                 }
-                ALog.d(ChatKitUIConstant.LIB_TAG, TAG, "AuthServiceObserver:LOGINED");
-                CoroutineUtils.run(
-                    new CoroutineUtils.CoroutineCallback<List<AitInfo>>() {
-                      @Override
-                      public void runMain(List<AitInfo> params) {
-                        if (params != null) {
-                          List<AitInfo> aitInfoList = new ArrayList<>();
-                          for (AitInfo aitInfo : params) {
-                            if (TextUtils.equals(aitInfo.getAccountId(), IMKitClient.account())
-                                || TextUtils.equals(
-                                    AtContactsModel.ACCOUNT_ALL, aitInfo.getAccountId())) {
-                              if (!aitInfoMapCache.containsKey(aitInfo.getConversationId())) {
-                                aitInfoMapCache.put(aitInfo.getConversationId(), aitInfo);
-                                ALog.d(TAG, "init,load,add cache:" + aitInfo.getConversationId());
+                if (status == V2NIMConnectStatus.V2NIM_CONNECT_STATUS_CONNECTED) {
+                  resetReadTimeQueryState();
+                  if (!hasRegister) {
+                    registerObserver();
+                    hasRegister = true;
+                  }
+                  ALog.d(ChatKitUIConstant.LIB_TAG, TAG, "AuthServiceObserver:LOGINED");
+                  CoroutineUtils.run(
+                      new CoroutineUtils.CoroutineCallback<List<AitInfo>>() {
+                        @Override
+                        public void runMain(List<AitInfo> params) {
+                          if (params != null) {
+                            List<AitInfo> aitInfoList = new ArrayList<>();
+                            for (AitInfo aitInfo : params) {
+                              if (TextUtils.equals(aitInfo.getAccountId(), IMKitClient.account())
+                                  || TextUtils.equals(
+                                      AtContactsModel.ACCOUNT_ALL, aitInfo.getAccountId())) {
+                                if (!aitInfoMapCache.containsKey(aitInfo.getConversationId())) {
+                                  aitInfoMapCache.put(aitInfo.getConversationId(), aitInfo);
+                                  ALog.d(TAG, "init,load,add cache:" + aitInfo.getConversationId());
+                                }
+                                aitInfoList.add(aitInfo);
+                                ALog.d(TAG, "init,load:" + aitInfo.getConversationId());
                               }
-                              aitInfoList.add(aitInfo);
-                              ALog.d(TAG, "init,load:" + aitInfo.getConversationId());
+                            }
+                            if (aitInfoList.size() > 0) {
+                              sendAitEvent(aitInfoList, AitEvent.AitEventType.Load);
                             }
                           }
-                          if (aitInfoList.size() > 0) {
-                            sendAitEvent(aitInfoList, AitEvent.AitEventType.Load);
-                          }
                         }
-                      }
 
-                      @Override
-                      public List<AitInfo> runIO() {
-                        AitDBHelper.getInstance(context).openWrite();
-                        List<AitInfo> result = AitDBHelper.getInstance(context).queryAll();
-                        return result;
-                      }
-                    });
-              } else if (status == V2NIMConnectStatus.V2NIM_CONNECT_STATUS_DISCONNECTED) {
-                if (hasRegister) {
-                  unRegisterObserver();
-                  hasRegister = false;
+                        @Override
+                        public List<AitInfo> runIO() {
+                          AitDBHelper.getInstance(context).openWrite();
+                          List<AitInfo> result = AitDBHelper.getInstance(context).queryAll();
+                          return result;
+                        }
+                      });
+                } else if (status == V2NIMConnectStatus.V2NIM_CONNECT_STATUS_DISCONNECTED) {
+                  if (hasRegister) {
+                    unRegisterObserver();
+                    hasRegister = false;
+                  }
                 }
               }
-            }
 
-            @Override
-            public void onDisconnected(V2NIMError error) {
-              ALog.d(ChatKitUIConstant.LIB_TAG, TAG, "onDisconnected:" + error.getDesc());
-            }
+              @Override
+              public void onDisconnected(V2NIMError error) {
+                ALog.d(ChatKitUIConstant.LIB_TAG, TAG, "onDisconnected:" + error.getDesc());
+              }
 
-            @Override
-            public void onConnectFailed(V2NIMError error) {
-              ALog.d(ChatKitUIConstant.LIB_TAG, TAG, "onConnectFailed:" + error.getDesc());
-            }
+              @Override
+              public void onConnectFailed(V2NIMError error) {
+                ALog.d(ChatKitUIConstant.LIB_TAG, TAG, "onConnectFailed:" + error.getDesc());
+              }
 
-            @Override
-            public void onDataSync(
-                V2NIMDataSyncType type, V2NIMDataSyncState state, V2NIMError error) {
-              ALog.d(
-                  ChatKitUIConstant.LIB_TAG, TAG, "onDataSync:" + type.name() + "," + state.name());
-            }
-          });
+              @Override
+              public void onDataSync(
+                  V2NIMDataSyncType type, V2NIMDataSyncState state, V2NIMError error) {
+                ALog.d(
+                    ChatKitUIConstant.LIB_TAG,
+                    TAG,
+                    "onDataSync:" + type.name() + "," + state.name());
+              }
+            };
+        IMKitClient.addLoginDetailListener(loginDetailListener);
+      }
     }
   }
 

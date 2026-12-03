@@ -20,6 +20,7 @@ import android.widget.EditText;
 import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.ViewModelProvider;
 import com.netease.yunxin.kit.common.ui.activities.BaseLocalActivity;
 import com.netease.yunxin.kit.teamkit.ui.R;
 import com.netease.yunxin.kit.teamkit.ui.viewmodel.TeamSettingViewModel;
@@ -29,7 +30,7 @@ import java.util.Objects;
 public abstract class BaseTeamUpdateNicknameActivity extends BaseLocalActivity {
   public static final String KEY_TEAM_MY_NICKNAME = "my_team_nickname";
   protected static final String MAX_COUNT_STR = "/30";
-  protected final TeamSettingViewModel model = new TeamSettingViewModel();
+  protected TeamSettingViewModel model;
 
   private View rootView;
   protected View ivClear;
@@ -48,11 +49,12 @@ public abstract class BaseTeamUpdateNicknameActivity extends BaseLocalActivity {
   @Override
   protected void onCreate(@Nullable Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+    model = new ViewModelProvider(this).get(TeamSettingViewModel.class);
     rootView = initViewAndGetRootView(savedInstanceState);
     checkViews();
     setContentView(rootView);
 
-    changeStatusBarColor(R.color.color_team_page_bg);
+    changeSystemBarColor(R.color.color_team_page_bg);
     teamId = getIntent().getStringExtra(KEY_TEAM_ID);
     lastTeamNickname = getIntent().getStringExtra(KEY_TEAM_MY_NICKNAME);
     teamNickname = lastTeamNickname;

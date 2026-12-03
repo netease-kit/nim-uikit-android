@@ -16,6 +16,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import com.netease.yunxin.kit.chatkit.IMKitConfigCenter;
 import com.netease.yunxin.kit.common.ui.viewmodel.FetchResult;
@@ -220,7 +221,8 @@ public class FunLocalConversationFragment extends LocalConversationBaseFragment 
           // 创建画笔并设置分割线颜色
           Paint paint = new Paint();
           paint.setColor(
-              parent.getResources().getColor(R.color.fun_conversation_item_divide_line_color));
+              ContextCompat.getColor(
+                  parent.getContext(), R.color.fun_conversation_item_divide_line_color));
           // 绘制分割线矩形
           canvas.drawRect(left, top, right, bottom, paint);
         }

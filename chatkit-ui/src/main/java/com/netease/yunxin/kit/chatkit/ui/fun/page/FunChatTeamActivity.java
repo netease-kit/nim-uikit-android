@@ -79,4 +79,9 @@ public class FunChatTeamActivity extends ChatBaseActivity {
   protected void onDestroy() {
     super.onDestroy();
   }
+
+  @Override
+  protected int getBottomBarColorRes() {
+    return R.color.fun_chat_input_bg_color;
+  }
 }

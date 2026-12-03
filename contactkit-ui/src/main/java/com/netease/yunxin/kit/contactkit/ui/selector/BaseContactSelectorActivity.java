@@ -14,6 +14,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -147,7 +148,7 @@ public abstract class BaseContactSelectorActivity extends BaseLocalActivity {
         .setTitle(R.string.select)
         .setActionText(getString(R.string.selector_sure_without_num))
         .setLeftText(R.string.fun_selector_close)
-        .setActionTextColor(getResources().getColor(R.color.color_contact_blue_primary))
+        .setActionTextColor(ContextCompat.getColor(this, R.color.color_contact_blue_primary))
         .setActionListener(
             v -> {
               if (checkNetworkEnable && !NetworkUtils.isConnected()) {

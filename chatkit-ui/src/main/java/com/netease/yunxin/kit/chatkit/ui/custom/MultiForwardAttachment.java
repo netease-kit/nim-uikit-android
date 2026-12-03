@@ -16,6 +16,7 @@ import static com.netease.yunxin.kit.chatkit.ui.ChatKitUIConstant.KEY_MULTI_TRAN
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import com.netease.yunxin.kit.alog.ALog;
 import com.netease.yunxin.kit.chatkit.model.CustomAttachment;
 import com.netease.yunxin.kit.chatkit.ui.ChatMessageType;
 import com.netease.yunxin.kit.chatkit.ui.R;
@@ -33,6 +34,7 @@ import org.json.JSONObject;
  * "content":"content",//内容，不是Text的显示缩略 "userAccId":"userAccid" } } } }
  */
 public class MultiForwardAttachment extends CustomAttachment {
+  private static final String TAG = "MultiForwardAttachment";
 
   public String sessionID;
   public String sessionName;
@@ -74,7 +76,7 @@ public class MultiForwardAttachment extends CustomAttachment {
         }
       }
     } catch (Exception e) {
-      e.printStackTrace();
+      ALog.e(TAG, "exception", e);
     }
   }
 
@@ -95,7 +97,7 @@ public class MultiForwardAttachment extends CustomAttachment {
       }
       jsonObject.put(KEY_MULTI_TRANSMIT_ABSTRACTS, jsonArray);
     } catch (Exception e) {
-      e.printStackTrace();
+      ALog.e(TAG, "exception", e);
     }
     return jsonObject;
   }
@@ -109,7 +111,7 @@ public class MultiForwardAttachment extends CustomAttachment {
       map.put("data", packData());
       return map.toString();
     } catch (Exception e) {
-      e.printStackTrace();
+      ALog.e(TAG, "exception", e);
       return "";
     }
   }
@@ -143,7 +145,7 @@ public class MultiForwardAttachment extends CustomAttachment {
         jsonObject.put(KEY_MULTI_TRANSMIT_SEND_CONTENT, content);
         jsonObject.put(KEY_MULTI_TRANSMIT_SEND_ID, userAccId);
       } catch (Exception e) {
-        e.printStackTrace();
+        ALog.e(TAG, "exception", e);
       }
       return jsonObject;
     }

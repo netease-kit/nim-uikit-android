@@ -54,7 +54,12 @@ public class ChatPopActionFactory {
   }
 
   public void setActionListener(IChatPopMenuClickListener actionListener) {
-    this.actionListener = new WeakReference<>(actionListener);
+    this.actionListener = actionListener == null ? null : new WeakReference<>(actionListener);
+  }
+
+  private IChatPopMenuClickListener getActionListener() {
+    WeakReference<IChatPopMenuClickListener> listenerReference = actionListener;
+    return listenerReference == null ? null : listenerReference.get();
   }
 
   public void setChatPopMenu(IChatPopMenu popMenu) {
@@ -175,8 +180,12 @@ public class ChatPopActionFactory {
     }
     if (message.getViewType() == ChatMessageType.RICH_TEXT_ATTACHMENT) {
       RichTextAttachment attachment = (RichTextAttachment) message.getMessageData().getAttachment();
-      if (attachment != null && !TextUtils.isEmpty(attachment.body)) {
-        actions.add(getCopyAction(context, attachment.body));
+      if (attachment != null) {
+        // 换行消息可能只有标题：有正文复制正文，没有正文复制标题
+        String copyText = !TextUtils.isEmpty(attachment.body) ? attachment.body : attachment.title;
+        if (!TextUtils.isEmpty(copyText)) {
+          actions.add(getCopyAction(context, copyText));
+        }
       }
     }
   }
@@ -208,8 +217,9 @@ public class ChatPopActionFactory {
         context.getString(R.string.chat_message_action_reply),
         R.drawable.ic_message_reply,
         (view, messageInfo) -> {
-          if (actionListener != null) {
-            actionListener.get().onReply(messageInfo);
+          IChatPopMenuClickListener listener = getActionListener();
+          if (listener != null) {
+            listener.onReply(messageInfo);
           }
         },
         message);
@@ -221,8 +231,9 @@ public class ChatPopActionFactory {
         context.getString(R.string.chat_message_action_copy),
         R.drawable.ic_message_copy,
         (view, messageInfo) -> {
-          if (actionListener != null) {
-            actionListener.get().onCopy(messageInfo);
+          IChatPopMenuClickListener listener = getActionListener();
+          if (listener != null) {
+            listener.onCopy(messageInfo);
           }
         },
         text);
@@ -238,8 +249,9 @@ public class ChatPopActionFactory {
             ToastX.showShortToast(R.string.chat_network_error_tip);
             return;
           }
-          if (actionListener != null) {
-            actionListener.get().onRecall(messageInfo);
+          IChatPopMenuClickListener listener = getActionListener();
+          if (listener != null) {
+            listener.onRecall(messageInfo);
           }
         },
         message);
@@ -256,8 +268,9 @@ public class ChatPopActionFactory {
             ToastX.showShortToast(R.string.chat_network_error_tip);
             return;
           }
-          if (actionListener != null) {
-            actionListener.get().onTransferToText(messageInfo);
+          IChatPopMenuClickListener listener = getActionListener();
+          if (listener != null) {
+            listener.onTransferToText(messageInfo);
           }
         },
         message);
@@ -275,10 +288,9 @@ public class ChatPopActionFactory {
             ToastX.showShortToast(R.string.chat_network_error_tip);
             return;
           }
-          if (actionListener != null) {
-            actionListener
-                .get()
-                .onSignal(messageInfo, !TextUtils.isEmpty(messageInfo.getPinAccid()));
+          IChatPopMenuClickListener listener = getActionListener();
+          if (listener != null) {
+            listener.onSignal(messageInfo, !TextUtils.isEmpty(messageInfo.getPinAccid()));
           }
         },
         message);
@@ -291,8 +303,9 @@ public class ChatPopActionFactory {
         context.getString(R.string.chat_message_action_multi_select),
         R.drawable.ic_message_multi_select,
         (view, messageInfo) -> {
-          if (actionListener != null) {
-            actionListener.get().onMultiSelected(messageInfo);
+          IChatPopMenuClickListener listener = getActionListener();
+          if (listener != null) {
+            listener.onMultiSelected(messageInfo);
           }
         },
         message);
@@ -318,8 +331,9 @@ public class ChatPopActionFactory {
             ToastX.showShortToast(R.string.chat_network_error_tip);
             return;
           }
-          if (actionListener != null) {
-            actionListener.get().onTopSticky(messageInfo, isAdd);
+          IChatPopMenuClickListener listener = getActionListener();
+          if (listener != null) {
+            listener.onTopSticky(messageInfo, isAdd);
           }
         },
         message);
@@ -337,8 +351,9 @@ public class ChatPopActionFactory {
             ToastX.showShortToast(R.string.chat_network_error_tip);
             return;
           }
-          if (actionListener != null) {
-            actionListener.get().onCollection(messageInfo);
+          IChatPopMenuClickListener listener = getActionListener();
+          if (listener != null) {
+            listener.onCollection(messageInfo);
           }
         },
         message);
@@ -355,8 +370,9 @@ public class ChatPopActionFactory {
             ToastX.showShortToast(R.string.chat_network_error_tip);
             return;
           }
-          if (actionListener != null) {
-            actionListener.get().onDelete(message);
+          IChatPopMenuClickListener listener = getActionListener();
+          if (listener != null) {
+            listener.onDelete(message);
           }
         },
         message);
@@ -374,8 +390,9 @@ public class ChatPopActionFactory {
             ToastX.showShortToast(R.string.chat_network_error_tip);
             return;
           }
-          if (actionListener != null) {
-            actionListener.get().onForward(messageInfo);
+          IChatPopMenuClickListener listener = getActionListener();
+          if (listener != null) {
+            listener.onForward(messageInfo);
           }
         },
         message);
@@ -389,8 +406,9 @@ public class ChatPopActionFactory {
         context.getString(R.string.chat_translate_btn),
         R.drawable.ic_chat_message_translate,
         (view, messageInfo) -> {
-          if (actionListener != null) {
-            actionListener.get().onTranslate(messageInfo);
+          IChatPopMenuClickListener listener = getActionListener();
+          if (listener != null) {
+            listener.onTranslate(messageInfo);
           }
         },
         message);
@@ -462,8 +480,9 @@ public class ChatPopActionFactory {
             ToastX.showShortToast(R.string.chat_network_error_tip);
             return;
           }
-          if (actionListener != null) {
-            actionListener.get().onVoicePlayChange(messageInfo);
+          IChatPopMenuClickListener listener = getActionListener();
+          if (listener != null) {
+            listener.onVoicePlayChange(messageInfo);
           }
         },
         message);
@@ -490,8 +509,9 @@ public class ChatPopActionFactory {
             context.getString(R.string.chat_message_action_copy),
             R.drawable.ic_message_copy,
             (view, msg) -> {
-              if (actionListener != null) {
-                actionListener.get().onCopy(translatedText);
+              IChatPopMenuClickListener listener = getActionListener();
+              if (listener != null) {
+                listener.onCopy(translatedText);
               }
             },
             message));
@@ -502,8 +522,9 @@ public class ChatPopActionFactory {
             context.getString(R.string.chat_message_action_transmit),
             R.drawable.ic_message_transmit,
             (view, msg) -> {
-              if (actionListener != null) {
-                actionListener.get().onTranslationForward(msg);
+              IChatPopMenuClickListener listener = getActionListener();
+              if (listener != null) {
+                listener.onTranslationForward(msg);
               }
             },
             message));
@@ -514,8 +535,9 @@ public class ChatPopActionFactory {
             context.getString(R.string.chat_translate_hide),
             R.drawable.ic_chat_message_translate_hide,
             (view, msg) -> {
-              if (actionListener != null) {
-                actionListener.get().onHideTranslation(msg);
+              IChatPopMenuClickListener listener = getActionListener();
+              if (listener != null) {
+                listener.onHideTranslation(msg);
               }
             },
             message));

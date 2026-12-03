@@ -44,8 +44,6 @@ public class TeamVerifyViewModel extends BaseViewModel {
   private boolean hasMore = true;
   private final MutableLiveData<FetchResult<List<TeamVerifyInfoBean>>> resultLiveData =
       new MutableLiveData<>();
-  private final FetchResult<List<TeamVerifyInfoBean>> fetchResult =
-      new FetchResult<>(LoadStatus.Finish);
   private final List<TeamVerifyInfoBean> teamVerifyBeanList = new ArrayList<>();
   private final MutableLiveData<FetchResult<List<String>>> updateLiveData = new MutableLiveData<>();
 
@@ -62,6 +60,18 @@ public class TeamVerifyViewModel extends BaseViewModel {
 
   public MutableLiveData<FetchResult<List<String>>> getUpdateLiveData() {
     return updateLiveData;
+  }
+
+  private void emitResult(FetchResult<List<TeamVerifyInfoBean>> result) {
+    resultLiveData.setValue(result);
+  }
+
+  private void emitResult(
+      LoadStatus status, FetchResult.FetchType type, List<TeamVerifyInfoBean> data) {
+    FetchResult<List<TeamVerifyInfoBean>> result = new FetchResult<>(status);
+    result.setFetchType(type);
+    result.setData(data);
+    emitResult(result);
   }
 
   public TeamVerifyViewModel() {
@@ -86,16 +96,10 @@ public class TeamVerifyViewModel extends BaseViewModel {
             joinList.add(joinActionInfo);
             List<TeamVerifyInfoBean> addList = mergeAndAddTeamUserData(joinList, true);
             if (!addList.isEmpty()) {
-              fetchResult.setStatus(LoadStatus.Finish);
-              fetchResult.setFetchType(FetchResult.FetchType.Add);
-              fetchResult.setData(addList);
-              resultLiveData.setValue(fetchResult);
+              emitResult(LoadStatus.Finish, FetchResult.FetchType.Add, addList);
 
             } else if (!updateList.isEmpty()) {
-              fetchResult.setStatus(LoadStatus.Finish);
-              fetchResult.setFetchType(FetchResult.FetchType.Update);
-              fetchResult.setData(updateList);
-              resultLiveData.setValue(fetchResult);
+              emitResult(LoadStatus.Finish, FetchResult.FetchType.Update, updateList);
             }
           }
         };
@@ -105,8 +109,7 @@ public class TeamVerifyViewModel extends BaseViewModel {
 
   public void getTeamVerifyList(boolean nextPage) {
     ALog.d(LIB_TAG, TAG, "getTeamVerifyList,nextPage:" + nextPage);
-    fetchResult.setStatus(LoadStatus.Loading);
-    resultLiveData.postValue(fetchResult);
+    resultLiveData.postValue(new FetchResult<>(LoadStatus.Loading));
     if (nextPage && !hasMore) {
       return;
     }
@@ -118,27 +121,25 @@ public class TeamVerifyViewModel extends BaseViewModel {
           @Override
           public void onError(int errorCode, @Nullable String errorMsg) {
             ALog.d(LIB_TAG, TAG, "getTeamVerifyList,onError:" + errorCode);
-            fetchResult.setError(errorCode, errorMsg);
-            resultLiveData.setValue(fetchResult);
+            FetchResult<List<TeamVerifyInfoBean>> result = new FetchResult<>(LoadStatus.Error);
+            result.setError(errorCode, errorMsg);
+            emitResult(result);
           }
 
           @Override
           public void onSuccess(@Nullable V2NIMTeamJoinActionInfoResult data) {
             ALog.d(LIB_TAG, TAG, "getTeamVerifyList,onSuccess:");
-            fetchResult.setStatus(LoadStatus.Success);
-            fetchResult.setFetchType(FetchResult.FetchType.Add);
             if (!nextPage) {
               teamVerifyBeanList.clear();
             }
             if (data != null && !data.getInfos().isEmpty()) {
               hasMore = !data.isFinished();
               mergeAndAddTeamUserData(data.getInfos(), false);
-              fetchResult.setData(teamVerifyBeanList);
+              emitResult(LoadStatus.Success, FetchResult.FetchType.Add, teamVerifyBeanList);
             } else {
               hasMore = false;
-              fetchResult.setData(null);
+              emitResult(LoadStatus.Success, FetchResult.FetchType.Add, null);
             }
-            resultLiveData.setValue(fetchResult);
           }
         });
   }
@@ -178,7 +179,7 @@ public class TeamVerifyViewModel extends BaseViewModel {
             }
             result.setFetchType(FetchResult.FetchType.Update);
             result.setData(teamList);
-            resultLiveData.setValue(result);
+            emitResult(result);
           }
         });
   }
@@ -213,7 +214,7 @@ public class TeamVerifyViewModel extends BaseViewModel {
             FetchResult<List<TeamVerifyInfoBean>> result = new FetchResult<>(LoadStatus.Finish);
             result.setFetchType(FetchResult.FetchType.Update);
             result.setData(userList);
-            resultLiveData.setValue(result);
+            emitResult(result);
           }
         });
   }
@@ -230,17 +231,15 @@ public class TeamVerifyViewModel extends BaseViewModel {
     FetchResult<List<TeamVerifyInfoBean>> result = new FetchResult<>(LoadStatus.Finish);
     result.setFetchType(FetchResult.FetchType.Update);
     result.setData(teamVerifyBeanList);
-    resultLiveData.setValue(result);
+    emitResult(result);
   }
 
   public void clearNotify() {
     ALog.d(LIB_TAG, TAG, "clearNotify");
     TeamRepo.clearAllTeamJoinActionInfo(null);
-    fetchResult.setLoadStatus(LoadStatus.Finish);
-    fetchResult.setFetchType(FetchResult.FetchType.Remove);
-    fetchResult.setData(teamVerifyBeanList);
-    resultLiveData.setValue(fetchResult);
+    List<TeamVerifyInfoBean> removed = new ArrayList<>(teamVerifyBeanList);
     teamVerifyBeanList.clear();
+    emitResult(LoadStatus.Finish, FetchResult.FetchType.Remove, removed);
   }
 
   public void acceptJoinApplication(TeamVerifyInfoBean bean) {
@@ -268,7 +267,7 @@ public class TeamVerifyViewModel extends BaseViewModel {
               FetchResult<List<TeamVerifyInfoBean>> result = new FetchResult<>(LoadStatus.Finish);
               result.setFetchType(FetchResult.FetchType.Update);
               result.setData(actionList);
-              resultLiveData.setValue(result);
+              emitResult(result);
             }
           });
     } else if (bean.getActionType()
@@ -291,7 +290,7 @@ public class TeamVerifyViewModel extends BaseViewModel {
               FetchResult<List<TeamVerifyInfoBean>> result = new FetchResult<>(LoadStatus.Finish);
               result.setFetchType(FetchResult.FetchType.Update);
               result.setData(actionList);
-              resultLiveData.setValue(result);
+              emitResult(result);
             }
           });
     }
@@ -323,7 +322,7 @@ public class TeamVerifyViewModel extends BaseViewModel {
               FetchResult<List<TeamVerifyInfoBean>> result = new FetchResult<>(LoadStatus.Finish);
               result.setFetchType(FetchResult.FetchType.Update);
               result.setData(actionList);
-              resultLiveData.setValue(result);
+              emitResult(result);
             }
           });
     } else if (bean.getActionType()
@@ -348,7 +347,7 @@ public class TeamVerifyViewModel extends BaseViewModel {
               FetchResult<List<TeamVerifyInfoBean>> result = new FetchResult<>(LoadStatus.Finish);
               result.setFetchType(FetchResult.FetchType.Update);
               result.setData(actionList);
-              resultLiveData.setValue(result);
+              emitResult(result);
             }
           });
     }
@@ -413,7 +412,7 @@ public class TeamVerifyViewModel extends BaseViewModel {
     FetchResult<List<TeamVerifyInfoBean>> result = new FetchResult<>(LoadStatus.Finish);
     result.setFetchType(FetchResult.FetchType.Update);
     result.setData(actionList);
-    resultLiveData.setValue(result);
+    emitResult(result);
   }
 
   public void updateReadTime() {

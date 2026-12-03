@@ -23,6 +23,7 @@ import com.netease.yunxin.kit.chatkit.ui.databinding.FunChatMessageTextViewHolde
 import com.netease.yunxin.kit.chatkit.ui.model.ChatMessageBean;
 import com.netease.yunxin.kit.chatkit.ui.textSelectionHelper.SelectableTextHelper;
 import com.netease.yunxin.kit.chatkit.ui.view.MarkDownViwUtils;
+import com.netease.yunxin.kit.common.utils.SizeUtils;
 import com.netease.yunxin.kit.corekit.im2.IMKitClient;
 
 /** view holder for Text message */
@@ -67,11 +68,15 @@ public class ChatTextMessageViewHolder extends FunChatBaseMessageViewHolder {
     super.onLayoutConfig(messageBean);
     ViewGroup.MarginLayoutParams rootParams =
         (ViewGroup.MarginLayoutParams) textBinding.getRoot().getLayoutParams();
-    rootParams.setMarginStart(parent.getResources().getDimensionPixelSize(R.dimen.dimen_16_dp));
-    rootParams.setMarginEnd(parent.getResources().getDimensionPixelSize(R.dimen.dimen_16_dp));
+    // 尾巴侧（自己发在右、收到的在左）多留 2dp，另一侧再收 2dp，与富文本保持一致
+    int baseMargin = parent.getResources().getDimensionPixelSize(R.dimen.dimen_14_dp);
+    int insetMargin = parent.getResources().getDimensionPixelSize(R.dimen.dimen_2_dp);
+    boolean receivedStyle = showReceiveUIStyle();
+    rootParams.setMarginStart(receivedStyle ? baseMargin : baseMargin - insetMargin);
+    rootParams.setMarginEnd(receivedStyle ? baseMargin - insetMargin : baseMargin);
     textBinding.getRoot().setLayoutParams(rootParams);
 
-    int contentInset = parent.getResources().getDimensionPixelSize(R.dimen.dimen_4_dp);
+    int contentInset = parent.getResources().getDimensionPixelSize(R.dimen.dimen_2_dp);
     textBinding.messageText.setPaddingRelative(
         showReceiveUIStyle() ? contentInset : 0,
         textBinding.messageText.getPaddingTop(),
@@ -127,7 +132,7 @@ public class ChatTextMessageViewHolder extends FunChatBaseMessageViewHolder {
       // 翻译内容左侧与消息主体对齐；发送方保留右侧边界间距。
       android.view.ViewGroup.MarginLayoutParams lp =
           (android.view.ViewGroup.MarginLayoutParams) textBinding.llTranslation.getLayoutParams();
-      int margin = com.netease.yunxin.kit.common.utils.SizeUtils.dp2px(5);
+      int margin = SizeUtils.dp2px(5);
       int contentInset = parent.getResources().getDimensionPixelSize(R.dimen.dimen_4_dp);
       lp.setMarginStart(showReceiveUIStyle() ? contentInset : 0);
       lp.setMarginEnd(showReceiveUIStyle() ? 0 : margin);

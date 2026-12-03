@@ -10,6 +10,7 @@ import static com.netease.yunxin.kit.corekit.im2.utils.RouterConstant.PATH_ADD_F
 import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -63,7 +64,28 @@ public abstract class BaseContactFragment extends BaseFragment {
   }
 
   //handler,延时请求联系人列表
-  Handler handler = new Handler();
+  Handler handler = new Handler(Looper.getMainLooper());
+
+  // 「清除群验证消息」事件：必须持有引用，并在 onDestroy 中反注册，
+  // 否则单例 EventCenter 会一直持有本 Fragment（匿名内部类隐式引用外部类）
+  private final EventNotify<ClearTeamVerifyEvent> clearTeamVerifyNotify =
+      new EventNotify<ClearTeamVerifyEvent>() {
+        @Override
+        public void onNotify(@NonNull ClearTeamVerifyEvent message) {
+          if (viewModel != null) {
+            viewModel.requestApplicationUnreadCount();
+          }
+        }
+
+        @NonNull
+        @Override
+        public String getEventType() {
+          return ClearTeamVerifyEvent.EVENT_TYPE;
+        }
+      };
+
+  // EventCenter 不去重，view 重建时重复注册会导致一次事件回调多次
+  private boolean clearTeamVerifyNotifyRegistered = false;
 
   @Override
   public View onCreateView(
@@ -132,28 +154,17 @@ public abstract class BaseContactFragment extends BaseFragment {
         };
 
     initView();
-    viewModel.getContactLiveData().observeForever(contactObserver);
-    viewModel.getContactStatusLiveData().observeForever(onlineStatusObserver);
+    viewModel.getContactLiveData().observe(getViewLifecycleOwner(), contactObserver);
+    viewModel.getContactStatusLiveData().observe(getViewLifecycleOwner(), onlineStatusObserver);
     handler.postDelayed(
         () -> {
           viewModel.fetchContactList(false);
         },
         200);
-    EventCenter.registerEventNotify(
-        new EventNotify<ClearTeamVerifyEvent>() {
-          @Override
-          public void onNotify(@NonNull ClearTeamVerifyEvent message) {
-            if (viewModel != null) {
-              viewModel.requestApplicationUnreadCount();
-            }
-          }
-
-          @NonNull
-          @Override
-          public String getEventType() {
-            return ClearTeamVerifyEvent.EVENT_TYPE;
-          }
-        });
+    if (!clearTeamVerifyNotifyRegistered) {
+      EventCenter.registerEventNotify(clearTeamVerifyNotify);
+      clearTeamVerifyNotifyRegistered = true;
+    }
   }
 
   @Override
@@ -353,14 +364,28 @@ public abstract class BaseContactFragment extends BaseFragment {
   }
 
   @Override
-  public void onDestroy() {
-    super.onDestroy();
-    ALog.d(LIB_TAG, TAG, "onDestroy");
+  public void onDestroyView() {
+    releaseViewResources();
+    super.onDestroyView();
+  }
+
+  private void releaseViewResources() {
+    EventCenter.unregisterEventNotify(clearTeamVerifyNotify);
+    clearTeamVerifyNotifyRegistered = false;
     if (viewModel != null) {
       viewModel.getContactLiveData().removeObserver(contactObserver);
       viewModel.getContactStatusLiveData().removeObserver(onlineStatusObserver);
     }
+    contactObserver = null;
+    onlineStatusObserver = null;
     handler.removeCallbacksAndMessages(null);
+  }
+
+  @Override
+  public void onDestroy() {
+    releaseViewResources();
+    super.onDestroy();
+    ALog.d(LIB_TAG, TAG, "onDestroy");
   }
 
   protected List<ContactEntranceBean> getContactEntranceList(Context context) {

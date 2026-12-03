@@ -69,6 +69,28 @@ public class MessageOperateUtils {
   private static final String TAG = "MessageOperateUtils";
   private static final String Orientation_Vertical = "90";
 
+  private static void emitMessageUpdateSuccess(
+      MutableLiveData<FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>>> liveData,
+      MessageUpdateType updateType,
+      List<ChatMessageBean> messages) {
+    FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>> result =
+        new FetchResult<>(LoadStatus.Success);
+    result.setData(new Pair<>(updateType, messages));
+    result.setType(FetchResult.FetchType.Update);
+    result.setTypeIndex(-1);
+    liveData.setValue(result);
+  }
+
+  private static void emitMessageUpdateError(
+      MutableLiveData<FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>>> liveData,
+      int errorCode,
+      int errorResId) {
+    FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>> result =
+        new FetchResult<>(LoadStatus.Error);
+    result.setError(errorCode, errorResId);
+    liveData.setValue(result);
+  }
+
   public static void deleteMessages(
       List<ChatMessageBean> messageList,
       MutableLiveData<FetchResult<List<V2NIMMessageRefer>>> deleteMessageLiveData) {
@@ -139,14 +161,23 @@ public class MessageOperateUtils {
     deleteMessageLiveData.setValue(result);
   }
 
+  /** 语音转文字结果回调（用于调用方做页面级缓存，非持久化） */
+  public interface VoiceToTextResultListener {
+    void onVoiceToTextResult(String messageClientId, String text);
+  }
+
   public static void voiceToText(
       ChatMessageBean messageBean,
-      MutableLiveData<
-              FetchResult<
-                  Pair<
-                      com.netease.yunxin.kit.chatkit.listener.MessageUpdateType,
-                      List<ChatMessageBean>>>>
+      MutableLiveData<FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>>>
           updateMessageLiveData) {
+    voiceToText(messageBean, updateMessageLiveData, null);
+  }
+
+  public static void voiceToText(
+      ChatMessageBean messageBean,
+      MutableLiveData<FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>>>
+          updateMessageLiveData,
+      VoiceToTextResultListener resultListener) {
     if (messageBean == null
         || messageBean.getMessageData() == null
         || messageBean.getMessageData().getMessage().getAttachment() == null) {
@@ -172,31 +203,23 @@ public class MessageOperateUtils {
           @Override
           public void onSuccess(String data) {
             if (data != null && !data.isEmpty()) {
-              FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>> messageUpdateResult =
-                  new FetchResult<>(LoadStatus.Success);
               List<ChatMessageBean> messageList = new ArrayList<>();
               messageBean.setVoiceToText(data);
+              if (resultListener != null) {
+                resultListener.onVoiceToTextResult(
+                    messageBean.getMessageData().getMessage().getMessageClientId(), data);
+              }
               messageList.add(messageBean);
-              messageUpdateResult.setData(new Pair<>(MessageUpdateType.VoiceToText, messageList));
-              messageUpdateResult.setType(FetchResult.FetchType.Update);
-              messageUpdateResult.setTypeIndex(-1);
-              updateMessageLiveData.setValue(messageUpdateResult);
+              emitMessageUpdateSuccess(
+                  updateMessageLiveData, MessageUpdateType.VoiceToText, messageList);
             } else {
-              FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>> messageUpdateResult =
-                  new FetchResult<>(LoadStatus.Error);
-              messageUpdateResult.setError(0, R.string.chat_voice_to_text_failed);
-              messageUpdateResult.setData(null);
-              updateMessageLiveData.setValue(messageUpdateResult);
+              emitMessageUpdateError(updateMessageLiveData, 0, R.string.chat_voice_to_text_failed);
             }
           }
 
           @Override
           public void onError(int errorCode, String errorMsg) {
-            FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>> messageUpdateResult =
-                new FetchResult<>(LoadStatus.Error);
-            messageUpdateResult.setError(0, R.string.chat_voice_to_text_failed);
-            messageUpdateResult.setData(null);
-            updateMessageLiveData.setValue(messageUpdateResult);
+            emitMessageUpdateError(updateMessageLiveData, 0, R.string.chat_voice_to_text_failed);
           }
         });
   }
@@ -229,12 +252,7 @@ public class MessageOperateUtils {
       // 直接通知 UI 刷新（translationInfo 已在 bean 上，只需触发局部刷新）
       List<ChatMessageBean> messageList = new ArrayList<>();
       messageList.add(messageBean);
-      FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>> result =
-          new FetchResult<>(LoadStatus.Success);
-      result.setData(new Pair<>(MessageUpdateType.Translation, messageList));
-      result.setType(FetchResult.FetchType.Update);
-      result.setTypeIndex(-1);
-      updateMessageLiveData.setValue(result);
+      emitMessageUpdateSuccess(updateMessageLiveData, MessageUpdateType.Translation, messageList);
       return;
     }
 
@@ -274,20 +292,13 @@ public class MessageOperateUtils {
               messageBean.setTranslationInfo(translationInfo);
               List<ChatMessageBean> ml = new ArrayList<>();
               ml.add(messageBean);
-              FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>> r =
-                  new FetchResult<>(LoadStatus.Success);
-              r.setData(new Pair<>(MessageUpdateType.Translation, ml));
-              r.setType(FetchResult.FetchType.Update);
-              r.setTypeIndex(-1);
-              updateMessageLiveData.setValue(r);
+              emitMessageUpdateSuccess(updateMessageLiveData, MessageUpdateType.Translation, ml);
             }
 
             @Override
             public void onError(int errorCode, String errorMsg) {
-              FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>> er =
-                  new FetchResult<>(LoadStatus.Error);
-              er.setError(errorCode, R.string.chat_translate_failed);
-              updateMessageLiveData.setValue(er);
+              emitMessageUpdateError(
+                  updateMessageLiveData, errorCode, R.string.chat_translate_failed);
             }
           });
       return;
@@ -330,20 +341,14 @@ public class MessageOperateUtils {
                         messageBean.setTranslationInfo(translationInfo);
                         List<ChatMessageBean> messageList = new ArrayList<>();
                         messageList.add(messageBean);
-                        FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>> result =
-                            new FetchResult<>(LoadStatus.Success);
-                        result.setData(new Pair<>(MessageUpdateType.Translation, messageList));
-                        result.setType(FetchResult.FetchType.Update);
-                        result.setTypeIndex(-1);
-                        updateMessageLiveData.setValue(result);
+                        emitMessageUpdateSuccess(
+                            updateMessageLiveData, MessageUpdateType.Translation, messageList);
                       }
 
                       @Override
                       public void onError(int errorCode, String errorMsg) {
-                        FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>> errorResult =
-                            new FetchResult<>(LoadStatus.Error);
-                        errorResult.setError(errorCode, R.string.chat_translate_failed);
-                        updateMessageLiveData.setValue(errorResult);
+                        emitMessageUpdateError(
+                            updateMessageLiveData, errorCode, R.string.chat_translate_failed);
                       }
                     });
               }
@@ -352,10 +357,8 @@ public class MessageOperateUtils {
             @Override
             public void onError(int errorCode, String errorMsg) {
               if (hasError.compareAndSet(false, true)) {
-                FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>> errorResult =
-                    new FetchResult<>(LoadStatus.Error);
-                errorResult.setError(errorCode, R.string.chat_translate_failed);
-                updateMessageLiveData.setValue(errorResult);
+                emitMessageUpdateError(
+                    updateMessageLiveData, errorCode, R.string.chat_translate_failed);
               }
             }
           });
@@ -630,7 +633,7 @@ public class MessageOperateUtils {
                 parseMediaInt(height));
         return MediaMessageBuildResult.success(videoMessage);
       } catch (Exception e) {
-        e.printStackTrace();
+        ALog.e(TAG, "exception", e);
         return MediaMessageBuildResult.error(R.string.chat_message_type_resource_error);
       } finally {
         try {

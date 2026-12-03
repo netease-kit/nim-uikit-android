@@ -5,6 +5,7 @@
 package com.netease.yunxin.kit.chatkit.ui.custom;
 
 import androidx.annotation.Nullable;
+import com.netease.yunxin.kit.alog.ALog;
 import com.netease.yunxin.kit.chatkit.ui.R;
 import com.netease.yunxin.kit.corekit.im2.IMKitClient;
 import java.util.ArrayList;
@@ -13,6 +14,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class NERTCCallAttachment {
+  private static final String TAG = "NERTCCallAttachment";
 
   public static final int NrtcCallStatusComplete = 1;
   public static final int NrtcCallStatusCanceled = 2;
@@ -35,7 +37,7 @@ public class NERTCCallAttachment {
       parseData(jsonData);
       this.msgId = msgId;
     } catch (Exception e) {
-      e.printStackTrace();
+      ALog.e(TAG, "exception", e);
     }
   }
 
@@ -58,7 +60,7 @@ public class NERTCCallAttachment {
         durationList.add(duration);
       }
     } catch (Exception e) {
-      e.printStackTrace();
+      ALog.e(TAG, "exception", e);
     }
   }
 

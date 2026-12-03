@@ -16,6 +16,7 @@ import android.graphics.drawable.Drawable;
 import android.util.DisplayMetrics;
 import androidx.annotation.NonNull;
 import androidx.collection.LruCache;
+import com.netease.yunxin.kit.alog.ALog;
 import com.netease.yunxin.kit.chatkit.ui.R;
 import java.io.IOException;
 import java.io.InputStream;
@@ -29,6 +30,7 @@ import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 
 public class EmojiManager {
+  private static final String TAG = "EmojiManager";
 
   private static final String EMOJI_DIR = "chatkit/emoji/";
 
@@ -144,13 +146,13 @@ public class EmojiManager {
       }
       return bitmap;
     } catch (Exception e) {
-      e.printStackTrace();
+      ALog.e(TAG, "exception", e);
     } finally {
       if (is != null) {
         try {
           is.close();
         } catch (IOException e) {
-          e.printStackTrace();
+          ALog.e(TAG, "exception", e);
         }
       }
     }
@@ -187,10 +189,10 @@ public class EmojiManager {
             event = xmlParser.next(); //将当前解析器光标往下一步移
           }
         } catch (XmlPullParserException | IOException e) {
-          e.printStackTrace();
+          ALog.e(TAG, "exception", e);
         }
       } catch (Exception e) {
-        e.printStackTrace();
+        ALog.e(TAG, "exception", e);
       }
     }
   }

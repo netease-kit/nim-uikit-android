@@ -56,6 +56,7 @@ public class FunChatView extends LinearLayout implements IChatView, AitTextChang
 
   private static final long KEYBOARD_SCROLL_DELAY = 220L;
   protected CharSequence titleName;
+
   AitManager aitTextManager;
   FunChatViewBinding binding;
   private boolean canRender = true;
@@ -414,16 +415,26 @@ public class FunChatView extends LinearLayout implements IChatView, AitTextChang
   }
 
   public void setTypeState(boolean isTyping) {
-    if (titleName == null) {
-      titleName = binding.titleBar.getTitleTextView().getText();
-    }
-    CharSequence tempTitleName;
     if (isTyping) {
-      tempTitleName = binding.getRoot().getContext().getString(R.string.chat_message_is_typing_fun);
-    } else {
-      tempTitleName = titleName;
+      binding.titleBar.setTitle(
+          binding.getRoot().getContext().getString(R.string.chat_message_is_typing_fun));
+      return;
     }
-    binding.titleBar.setTitle(String.valueOf(tempTitleName));
+    // 结束"正在输入"：用 fragment 登记的基础标题还原（保留听筒图标等 Span）
+    CharSequence restore = titleName;
+    if (restore == null || restore.length() == 0) {
+      return;
+    }
+    if (restore instanceof SpannableString) {
+      binding.titleBar.setTitle((SpannableString) restore);
+    } else {
+      binding.titleBar.setTitle(restore.toString());
+    }
+  }
+
+  @Override
+  public void setTitleName(CharSequence title) {
+    this.titleName = title;
   }
 
   public void setNetWorkState(boolean available) {

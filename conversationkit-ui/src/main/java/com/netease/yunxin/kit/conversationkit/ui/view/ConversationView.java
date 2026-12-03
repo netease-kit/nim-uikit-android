@@ -325,7 +325,20 @@ public class ConversationView extends FrameLayout {
     boolean shouldStick =
         (groupView != null && groupView.getTop() <= 0)
             || (groupView == null && firstPosition > groupPosition);
-    stickyGroupBar.setVisibility(shouldStick ? View.VISIBLE : View.GONE);
+    boolean stickyVisible = stickyGroupBar.getVisibility() == View.VISIBLE;
+    if (shouldStick) {
+      // 首次吸顶：把列表内分组栏的横向滚动位置同步给吸顶层，避免选中 tab 位置突跳
+      if (!stickyVisible) {
+        stickyGroupBar.setVisibility(View.VISIBLE);
+        stickyGroupBar.setScrollOffset(adapter.getGroupBarScrollOffset());
+      }
+    } else {
+      // 取消吸顶：把吸顶层的横向滚动位置同步回列表内分组栏
+      if (stickyVisible) {
+        adapter.setGroupBarScrollOffset(stickyGroupBar.getScrollOffset());
+      }
+      stickyGroupBar.setVisibility(View.GONE);
+    }
   }
 
   public List<ConversationBean> getDataList() {
@@ -340,6 +353,29 @@ public class ConversationView extends FrameLayout {
       return conversationLayoutManager.findFirstVisibleItemPosition();
     }
     return 0;
+  }
+
+  /** 分组栏当前是否处于吸顶展示（列表已滚过分组栏） */
+  public boolean isGroupBarSticky() {
+    return stickyGroupBar != null && stickyGroupBar.getVisibility() == View.VISIBLE;
+  }
+
+  /** 切换分组后回到列表首页，并保持分组栏切换前的展示方式： 吸顶时首条会话贴顶（分组栏继续吸顶），否则回到整个列表顶部（分组栏回到列表内原位置）。 */
+  public void scrollToConversationsStart(boolean keepSticky) {
+    if (conversationLayoutManager == null || adapter == null) {
+      return;
+    }
+    int position = 0;
+    int offset = 0;
+    if (keepSticky) {
+      int groupBarPosition = adapter.getGroupBarPosition();
+      if (groupBarPosition != RecyclerView.NO_POSITION) {
+        position = groupBarPosition + 1;
+        // 吸顶层叠加在列表上方，补偿其高度，首条会话才不会被 tab 栏遮住
+        offset = stickyGroupBar.getHeight();
+      }
+    }
+    conversationLayoutManager.scrollToPositionWithOffset(position, offset);
   }
 
   public int getLastVisiblePosition() {
