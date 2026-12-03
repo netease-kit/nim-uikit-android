@@ -56,8 +56,6 @@ public class ContactViewModel extends BaseViewModel {
   private final String TAG = "ContactViewModel";
   private final MutableLiveData<FetchResult<List<ContactFriendBean>>> contactLiveData =
       new MutableLiveData<>();
-  private final FetchResult<List<ContactFriendBean>> fetchResult =
-      new FetchResult<>(LoadStatus.Finish);
   private final List<ContactFriendBean> contactFriendBeanList = new ArrayList<>();
   private final MutableLiveData<ContactEntranceBean> contactEntranceLiveData =
       new MutableLiveData<>();
@@ -91,6 +89,20 @@ public class ContactViewModel extends BaseViewModel {
   // 通讯录好友查询LiveData
   public LiveData<FetchResult<List<ContactFriendBean>>> getContactLiveData() {
     return contactLiveData;
+  }
+
+  private void emitContactResult(FetchResult<List<ContactFriendBean>> result) {
+    contactLiveData.setValue(result);
+  }
+
+  private void postContactResult(LoadStatus status, List<ContactFriendBean> data) {
+    contactLiveData.postValue(new FetchResult<>(status, data));
+  }
+
+  private void postContactError(int errorCode, String errorMsg) {
+    FetchResult<List<ContactFriendBean>> result = new FetchResult<>(LoadStatus.Error);
+    result.setError(errorCode, errorMsg);
+    contactLiveData.postValue(result);
   }
 
   // 好友在线状态LiveData
@@ -131,8 +143,7 @@ public class ContactViewModel extends BaseViewModel {
           @Override
           public void onError(int errorCode, String errorMsg) {
             ALog.d(LIB_TAG, TAG, "fetchContactList,onFailed:" + errorCode);
-            fetchResult.setError(errorCode, errorMsg);
-            contactLiveData.postValue(fetchResult);
+            postContactError(errorCode, errorMsg);
           }
 
           @Override
@@ -150,9 +161,7 @@ public class ContactViewModel extends BaseViewModel {
                 contactFriendBeanList.add(bean);
               }
             }
-            fetchResult.setStatus(LoadStatus.Success);
-            fetchResult.setData(contactFriendBeanList);
-            contactLiveData.postValue(fetchResult);
+            postContactResult(LoadStatus.Success, contactFriendBeanList);
             if (!userCache) {
               subscribeContactStatus();
             }
@@ -357,9 +366,7 @@ public class ContactViewModel extends BaseViewModel {
                 subscribeContactStatus(onlineScrollAccountList);
               }
             } else if (state == V2NIMDataSyncState.V2NIM_DATA_SYNC_STATE_SYNCING) {
-              fetchResult.setStatus(LoadStatus.Loading);
-              fetchResult.setData(null);
-              contactLiveData.postValue(fetchResult);
+              postContactResult(LoadStatus.Loading, null);
             }
           }
         }
@@ -400,7 +407,7 @@ public class ContactViewModel extends BaseViewModel {
           new FetchResult<>(FetchResult.FetchType.Remove);
       removeResult.setLoadStatus(LoadStatus.Finish);
       removeResult.setData(removeData);
-      contactLiveData.setValue(removeResult);
+      emitContactResult(removeResult);
     }
   }
 
@@ -422,7 +429,7 @@ public class ContactViewModel extends BaseViewModel {
     FetchResult<List<ContactFriendBean>> addResult = new FetchResult<>(FetchResult.FetchType.Add);
     addResult.setData(addList);
     addResult.setLoadStatus(LoadStatus.Finish);
-    contactLiveData.setValue(addResult);
+    emitContactResult(addResult);
   }
 
   private void setUpdateLiveData(List<UserWithFriend> updateList) {
@@ -447,7 +454,7 @@ public class ContactViewModel extends BaseViewModel {
           new FetchResult<>(FetchResult.FetchType.Update);
       updateResult.setData(updateBean);
       updateResult.setLoadStatus(LoadStatus.Finish);
-      contactLiveData.setValue(updateResult);
+      emitContactResult(updateResult);
     }
   }
 
@@ -545,7 +552,11 @@ public class ContactViewModel extends BaseViewModel {
     super.onCleared();
     ContactRepo.removeContactListener(friendChangeObserve);
     ContactRepo.removeFriendApplicationCountListener(friendApplicationCountListener);
+    // 本地会话监听必须成对解绑，
+    // 否则单例 LocalConversationRepo 会一直持有本 ViewModel
+    LocalConversationRepo.removeConversationListener(conversationListener);
     IMKitClient.removeLoginDetailListener(loginDetailListener);
     TeamRepo.removeTeamListener(teamListener);
+    OnlineStatusManager.removeUserOnlineListener(onlineListener);
   }
 }

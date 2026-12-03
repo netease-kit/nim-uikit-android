@@ -50,6 +50,8 @@
             android:id="@+id/messageView"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:paddingBottom="@dimen/dimen_8_dp"
             android:overScrollMode="never" />
 
         <FrameLayout

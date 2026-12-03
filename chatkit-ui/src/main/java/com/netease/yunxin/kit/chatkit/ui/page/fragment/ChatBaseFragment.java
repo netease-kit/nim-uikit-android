@@ -16,6 +16,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.text.style.ImageSpan;
@@ -140,6 +141,7 @@ import java.util.Map;
 import java.util.Objects;
 /** 聊天页面基础Fragment 页面交互、消息相关功能 */
 public abstract class ChatBaseFragment extends BaseFragment {
+  private static final String TAG = "ChatBaseFragment";
   private static final String LOG_TAG = "ChatBaseFragment";
 
   //权限请求
@@ -347,7 +349,7 @@ public abstract class ChatBaseFragment extends BaseFragment {
       }
       initData(getArguments());
     }
-    mHandler = new Handler();
+    mHandler = new Handler(Looper.getMainLooper());
 
     initViewModel();
     initEarliestUnreadController();
@@ -428,7 +430,8 @@ public abstract class ChatBaseFragment extends BaseFragment {
     if (IMKitConfigCenter.getEnableTopMessage() && viewModel instanceof ChatTeamViewModel) {
       ((ChatTeamViewModel) viewModel)
           .getTopMessagePermissionLiveData()
-          .observeForever(
+          .observe(
+              getViewLifecycleOwner(),
               s -> {
                 if (ChatUtils.havePermissionForTopSticky()) {
                   topMessageViewBinding.ivTopClose.setVisibility(View.VISIBLE);
@@ -511,7 +514,8 @@ public abstract class ChatBaseFragment extends BaseFragment {
       //删除消息则隐藏
       viewModel
           .getDeleteMessageLiveData()
-          .observeForever(
+          .observe(
+              getViewLifecycleOwner(),
               fetchResult -> {
                 if (ChatUserCache.getInstance().getTopMessage() != null
                     && fetchResult.getData() != null
@@ -532,7 +536,8 @@ public abstract class ChatBaseFragment extends BaseFragment {
       //撤回消息则隐藏
       viewModel
           .getRevokeMessageLiveData()
-          .observeForever(
+          .observe(
+              getViewLifecycleOwner(),
               fetchResult -> {
                 if (ChatUserCache.getInstance().getTopMessage() != null
                     && fetchResult.getData() != null
@@ -1236,7 +1241,7 @@ public abstract class ChatBaseFragment extends BaseFragment {
       tempImageFile = SendMediaHelper.createImageFile();
       captureTempImagePath = tempImageFile.getAbsolutePath();
     } catch (IOException e) {
-      e.printStackTrace();
+      ALog.e(TAG, "exception", e);
     }
     if (tempImageFile != null) {
       Uri pictureUri = SendMediaHelper.getUriForFile(tempImageFile);
@@ -1342,7 +1347,7 @@ public abstract class ChatBaseFragment extends BaseFragment {
       tempVideoFile = SendMediaHelper.createVideoFile();
       captureTempVideoPath = tempVideoFile.getAbsolutePath();
     } catch (IOException e) {
-      e.printStackTrace();
+      ALog.e(TAG, "exception", e);
     }
     if (tempVideoFile != null) {
       Uri videoUri = SendMediaHelper.getUriForFile(tempVideoFile);
@@ -1889,13 +1894,15 @@ public abstract class ChatBaseFragment extends BaseFragment {
     } else if (messageInfo.getMessage().getMessageType()
         == V2NIMMessageType.V2NIM_MESSAGE_TYPE_AUDIO) {
       ChatMessageAudioControl.getInstance().setEarPhoneModeEnable(ChatKitClient.isEarphoneMode());
-      if (isReply) {
+      // 引用的语音在屏幕内：交给语音气泡自己 initPlayAnim 并播放，播放动效正常；
+      // 不在屏幕内（含历史消息、已滚出屏幕）：直接播放，气泡滚入屏幕时由
+      // ChatAudioMessageViewHolder.checkAudioPlayAndRefreshAnim(true) 检测仍在播放并补上动效
+      if (chatView.getMessageListView().isMessageVisible(messageInfo.getMessageClientId())) {
+        chatView.updateMessage(messageInfo.getMessageClientId(), PAYLOAD_REFRESH_AUDIO_ANIM);
+      } else {
         ChatMessageAudioControl.getInstance()
             .startPlayAudioDelay(
                 ChatAudioMessageViewHolder.CLICK_TO_PLAY_AUDIO_DELAY, messageInfo, null);
-
-      } else {
-        chatView.updateMessage(messageInfo.getMessageClientId(), PAYLOAD_REFRESH_AUDIO_ANIM);
       }
     } else {
       if (isReply) {
@@ -2050,7 +2057,8 @@ public abstract class ChatBaseFragment extends BaseFragment {
               && chatConfig.popMenuClickListener.onCollection(messageBean)) {
             return true;
           }
-          viewModel.addMsgCollection(getConversationName(false), messageBean.getMessageData());
+          // 收藏快照要带好友备注（单聊优先备注，群聊忽略该参数）
+          viewModel.addMsgCollection(getConversationName(true), messageBean.getMessageData());
           return true;
         }
 
@@ -2441,6 +2449,11 @@ public abstract class ChatBaseFragment extends BaseFragment {
       }
     }
     boolean hasMore = listFetchResult.getLoadStatus() != LoadStatus.Finish;
+    if (listFetchResult.getTypeIndex() == 0
+        && listFetchResult.getType() == FetchResult.FetchType.Init) {
+      // 仅首屏/重载这一页清缓存；底部加载更多(ASC)的 type 同样是 Init，不能在这里清
+      resetNewerGapFill();
+    }
     if (listFetchResult.getTypeIndex() == 0) {
       ALog.i(LIB_TAG, LOG_TAG, "message observe older forward has more:" + hasMore);
       chatView.getMessageListView().setHasMoreForwardMessages(hasMore);
@@ -2455,6 +2468,10 @@ public abstract class ChatBaseFragment extends BaseFragment {
         chatView.appendMessageList(listFetchResult.getData(), false);
       } else {
         chatView.appendMessageList(listFetchResult.getData());
+      }
+      // 已补到最新：把窗口模式下缓存的新消息上屏
+      if (!hasMore) {
+        flushPendingNewerMessages();
       }
     }
     // 消息数据加载完成后，触发一次可见区域历史消息补翻扫描
@@ -2572,6 +2589,7 @@ public abstract class ChatBaseFragment extends BaseFragment {
       // 只有当前页面处于前台可见状态时才自动滚动到底部
       boolean shouldScroll = isForeground;
       if (chatView.getMessageListView().hasMoreNewerMessages()) {
+        resetNewerGapFill();
         chatView.clearMessageList();
         chatView.getMessageListView().insertMessage(fetchResult.getData(), shouldScroll);
         if (fetchResult.getData() != null) {
@@ -2776,7 +2794,12 @@ public abstract class ChatBaseFragment extends BaseFragment {
     chatView.setNetWorkState(NetworkUtils.isConnected());
     updateEarliestUnreadTipsTopMargin();
     isForeground = true;
+    // 回到前台时通知子类做一次性刷新（如"新消息提示"的显隐重算），避免后台期间置为显示后残留
+    onForegroundReady();
   }
+
+  /** 页面回到前台（onStart）后的刷新时机，子类按需覆写 */
+  protected void onForegroundReady() {}
 
   @Override
   public void onResume() {
@@ -2822,6 +2845,7 @@ public abstract class ChatBaseFragment extends BaseFragment {
                 });
         chatView.getMessageListView().scrollToPosition(position);
       } else {
+        resetNewerGapFill();
         chatView.clearMessageList();
         // need to add anchor message to list panel
         if (anchorMessage != null) {
@@ -2834,7 +2858,46 @@ public abstract class ChatBaseFragment extends BaseFragment {
     }
   }
 
+  // ********** 窗口模式新消息缓存（避免"中间消息丢失"） **********
+  // 从搜索/PIN 跳转进入会话时，列表只加载锚点附近的消息，
+  // hasMoreNewerMessages=true 表示"窗口末尾之后还有未加载的消息"。
+  // 此时若直接 append 新消息，就会出现「窗口末尾 .. 新消息」这段永久断层。
+  // 因此：窗口模式下新消息只缓存不上屏，等用户下滑分页补到最新（hasMoreNewer=false）后再上屏。
+  private final List<ChatMessageBean> pendingNewerMessages = new ArrayList<>();
+
+  /** 窗口模式下收到新消息：缓存，等待补齐后统一上屏 */
+  protected void bufferNewerMessage(List<ChatMessageBean> messages) {
+    if (messages == null || messages.isEmpty()) {
+      return;
+    }
+    pendingNewerMessages.addAll(messages);
+  }
+
+  /** 已补到最新（hasMoreNewer=false）时，把缓存的新消息上屏 */
+  private void flushPendingNewerMessages() {
+    if (pendingNewerMessages.isEmpty()) {
+      return;
+    }
+    List<ChatMessageBean> ready = new ArrayList<>(pendingNewerMessages);
+    pendingNewerMessages.clear();
+    boolean atBottom = isForeground && chatView.getMessageListView().isLastItemVisible();
+    chatView.appendMessageList(ready, atBottom);
+  }
+
+  /** 列表整体重建（首屏/重载/跳转/发送）时清理缓存，避免新旧窗口串数据 */
+  private void resetNewerGapFill() {
+    pendingNewerMessages.clear();
+  }
+
+  /**
+   * 听筒图标在标题中的占位符：用零宽字符给 ImageSpan 占位。
+   *
+   * <p>之前用的是可见字符 "v"，一旦标题被纯文本重设（Span 丢失）就会露出 "v"； 换成零宽字符后，即使 Span 丢失标题也只会显示昵称，不会出现多余字符。
+   */
+  protected static final String EARPHONE_ICON_PLACEHOLDER = "\u200B";
+
   protected void reloadMessageList() {
+    resetNewerGapFill();
     chatView.clearMessageList();
     viewModel.getMessageList(null, true);
   }
@@ -3011,6 +3074,11 @@ public abstract class ChatBaseFragment extends BaseFragment {
   @Override
   public void onDestroyView() {
     ALog.i(LIB_TAG, LOG_TAG, "onDestroyView");
+    // mHandler 持有 postDelayed 的消息，视图销毁时必须清空，否则消息入队期间持有本 Fragment
+    if (mHandler != null) {
+      mHandler.removeCallbacksAndMessages(null);
+    }
+    SelectableTextHelper.getInstance().release();
     clearPendingPopupRequest();
     if (earliestUnreadController != null) {
       earliestUnreadController.onDestroyView();
@@ -3040,6 +3108,9 @@ public abstract class ChatBaseFragment extends BaseFragment {
         .getReactionNotificationLiveData()
         .removeObserver(reactionNotificationLiveDataObserver);
     viewModel.getPinedMessageListLiveData().removeObserver(pinedMessageLiveDataObserver);
+    // 补：initDataObserver 中注册但此前未解绑的两个观察者
+    viewModel.getMsgPinLiveData().removeObserver(msgPinLiveDataObserver);
+    viewModel.getDeleteMessageLiveData().removeObserver(deleteLiveDataObserver);
     viewModel.onDestroy();
   }
 

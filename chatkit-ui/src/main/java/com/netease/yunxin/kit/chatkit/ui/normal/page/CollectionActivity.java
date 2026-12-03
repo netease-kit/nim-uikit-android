@@ -32,7 +32,8 @@ public class CollectionActivity extends CollectionBaseActivity {
   @Override
   protected void onCreate(@Nullable Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-    changeStatusBarColor(R.color.color_eef1f4);
+    // 导航栏与状态栏同色（normal 皮肤状态栏为 color_eef1f4）
+    changeSystemBarColor(R.color.color_eef1f4);
   }
 
   @Override

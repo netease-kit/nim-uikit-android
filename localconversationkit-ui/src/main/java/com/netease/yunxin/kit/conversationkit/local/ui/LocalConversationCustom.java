@@ -48,8 +48,11 @@ public class LocalConversationCustom {
         case V2NIM_MESSAGE_TYPE_FILE:
           return context.getString(R.string.msg_type_file);
         case V2NIM_MESSAGE_TYPE_LOCATION:
-          String title = conversationInfo.getLastMessage().getText();
-          return context.getString(R.string.msg_type_location) + title;
+          // title 可能为空，直接拼接会出现 "null"，此时仅保留消息类型前缀
+          String locationTitle = conversationInfo.getLastMessage().getText();
+          return TextUtils.isEmpty(locationTitle)
+              ? context.getString(R.string.msg_type_location)
+              : context.getString(R.string.msg_type_location) + locationTitle;
         case V2NIM_MESSAGE_TYPE_CALL:
           int type =
               ConversationUtils.getMessageCallType(

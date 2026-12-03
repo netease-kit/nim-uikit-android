@@ -6,6 +6,7 @@ package com.netease.yunxin.kit.contactkit.ui.normal.selector;
 
 import android.os.Bundle;
 import android.view.View;
+import androidx.core.content.ContextCompat;
 import androidx.viewbinding.ViewBinding;
 import com.netease.yunxin.kit.contactkit.ui.R;
 import com.netease.yunxin.kit.contactkit.ui.databinding.ContactSelectorActivityLayoutBinding;
@@ -24,8 +25,9 @@ public class ContactSelectorActivity extends BaseContactSelectorActivity {
     contactListView
         .getDecoration()
         .setTitleAlignBottom(false)
-        .setIndexDecorationBg(getResources().getColor(R.color.color_eff1f4))
-        .setColorTitleBottomLine(getResources().getColor(R.color.color_contact_suspension_line));
+        .setIndexDecorationBg(ContextCompat.getColor(this, R.color.color_eff1f4))
+        .setColorTitleBottomLine(
+            ContextCompat.getColor(this, R.color.color_contact_suspension_line));
     contactListView.setViewHolderFactory(new ContactDefaultFactory());
     emptyGroup = binding.emptyLayout;
     rvSelected = binding.rvSelected;

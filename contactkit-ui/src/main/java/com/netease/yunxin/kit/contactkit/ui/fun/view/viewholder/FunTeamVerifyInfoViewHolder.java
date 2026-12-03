@@ -9,6 +9,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import com.netease.nimlib.sdk.v2.team.enums.V2NIMTeamJoinActionStatus;
 import com.netease.yunxin.kit.common.ui.utils.AvatarColor;
 import com.netease.yunxin.kit.contactkit.ui.R;
@@ -53,9 +54,9 @@ public class FunTeamVerifyInfoViewHolder extends BaseContactViewHolder {
 
     if (infoBean.getUnreadCount() > 0) {
       binding.rootView.setBackgroundColor(
-          context.getResources().getColor(R.color.color_contact_hover_bg));
+          ContextCompat.getColor(context, R.color.color_contact_hover_bg));
     } else {
-      binding.rootView.setBackgroundColor(context.getResources().getColor(R.color.color_white));
+      binding.rootView.setBackgroundColor(ContextCompat.getColor(context, R.color.color_white));
     }
 
     switch (infoBean.getActionType()) {

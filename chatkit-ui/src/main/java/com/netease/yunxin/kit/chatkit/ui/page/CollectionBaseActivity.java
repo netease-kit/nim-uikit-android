@@ -183,7 +183,7 @@ public abstract class CollectionBaseActivity extends BaseLocalActivity {
               showEmptyView(collectionAdapter.getItemCount() < 1);
             });
 
-    viewModel.getAttachmentProgressLiveData().observeForever(this::onAttachmentUpdateProgress);
+    viewModel.getAttachmentProgressLiveData().observe(this, this::onAttachmentUpdateProgress);
 
     // 转发Launcher
     forwardLauncher =

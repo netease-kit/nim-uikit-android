@@ -12,6 +12,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import com.netease.yunxin.kit.chatkit.IMKitConfigCenter;
 import com.netease.yunxin.kit.contactkit.ui.R;
 import com.netease.yunxin.kit.contactkit.ui.contact.BaseContactFragment;
@@ -43,12 +44,13 @@ public class FunContactFragment extends BaseContactFragment {
         .getDecoration()
         .setTitleAlignBottom(true)
         .setShowTagOff(false)
-        .setIndexDecorationBg(getResources().getColor(R.color.title_transfer))
-        .setColorTitleBottomLine(getResources().getColor(R.color.title_transfer));
+        .setIndexDecorationBg(ContextCompat.getColor(getContext(), R.color.title_transfer))
+        .setColorTitleBottomLine(ContextCompat.getColor(getContext(), R.color.title_transfer));
     contactLayout.getContactListView().setViewHolderFactory(new FunContactDefaultFactory());
     contactLayout
         .getContactListView()
-        .configIndexTextBGColor(getResources().getColor(R.color.fun_contact_primary_color));
+        .configIndexTextBGColor(
+            ContextCompat.getColor(getContext(), R.color.fun_contact_primary_color));
     contactLayout.getDivideLineForTitle().setVisibility(View.GONE);
     addTopView(inflater, contactLayout.getBodyTopLayout());
     emptyView = viewBinding.emptyLayout;
@@ -92,7 +94,7 @@ public class FunContactFragment extends BaseContactFragment {
           .contactLayout
           .getTitleBar()
           .getCenterTitleTextView()
-          .setTextColor(getResources().getColor(R.color.title_color));
+          .setTextColor(ContextCompat.getColor(getContext(), R.color.title_color));
       viewBinding.contactLayout.getTitleBar().getCenterTitleTextView().setTextSize(17);
       viewBinding.contactLayout.getTitleBar().setVisibility(View.VISIBLE);
       if (contactConfig.titleColor != null) {

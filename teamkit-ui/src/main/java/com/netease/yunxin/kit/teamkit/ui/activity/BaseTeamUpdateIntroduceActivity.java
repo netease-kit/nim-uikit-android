@@ -21,6 +21,7 @@ import android.widget.EditText;
 import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.ViewModelProvider;
 import com.netease.yunxin.kit.common.ui.activities.BaseLocalActivity;
 import com.netease.yunxin.kit.teamkit.ui.R;
 import com.netease.yunxin.kit.teamkit.ui.viewmodel.TeamSettingViewModel;
@@ -30,7 +31,7 @@ import java.util.Objects;
 public abstract class BaseTeamUpdateIntroduceActivity extends BaseLocalActivity {
   public static final String KEY_TEAM_INTRODUCE = "team/teamIntroduce";
   protected static final String MAX_COUNT_STR = "/100";
-  protected final TeamSettingViewModel model = new TeamSettingViewModel();
+  protected TeamSettingViewModel model;
   protected boolean canUpdate = false;
   protected String lastTeamIntroduce;
   protected String teamId;
@@ -49,11 +50,12 @@ public abstract class BaseTeamUpdateIntroduceActivity extends BaseLocalActivity 
   @Override
   protected void onCreate(@Nullable Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+    model = new ViewModelProvider(this).get(TeamSettingViewModel.class);
     rootView = initViewAndGetRootView(savedInstanceState);
     checkViews();
     setContentView(rootView);
 
-    changeStatusBarColor(R.color.color_team_page_bg);
+    changeSystemBarColor(R.color.color_team_page_bg);
     hasPrivilege = getIntent().getBooleanExtra(KEY_TEAM_UPDATE_INFO_PRIVILEGE, false);
     teamId = getIntent().getStringExtra(KEY_TEAM_ID);
     lastTeamIntroduce = getIntent().getStringExtra(KEY_TEAM_INTRODUCE);

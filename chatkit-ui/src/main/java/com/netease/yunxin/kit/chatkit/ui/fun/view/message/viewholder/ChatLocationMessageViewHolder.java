@@ -84,6 +84,13 @@ public class ChatLocationMessageViewHolder extends FunChatBaseMessageViewHolder 
       binding.locationItemTitle.setText(message.getMessageData().getText());
       binding.locationItemAddress.setText(attachment.getAddress());
     }
+    // 标题/地址有一个为空时隐藏，由容器 gravity=center_vertical 保证剩下一行居中
+    binding.locationItemTitle.setVisibility(
+        TextUtils.isEmpty(message.getMessageData().getMessage().getText())
+            ? View.GONE
+            : View.VISIBLE);
+    binding.locationItemAddress.setVisibility(
+        TextUtils.isEmpty(attachment.getAddress()) ? View.GONE : View.VISIBLE);
     if (itemClickListener != null) {
       binding.locationClick.setOnClickListener(
           v -> itemClickListener.onMessageClick(v, position, currentMessage));

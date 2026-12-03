@@ -12,6 +12,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import com.netease.yunxin.kit.chatkit.IMKitConfigCenter;
 import com.netease.yunxin.kit.contactkit.ui.R;
 import com.netease.yunxin.kit.contactkit.ui.contact.BaseContactFragment;
@@ -37,8 +38,9 @@ public class ContactFragment extends BaseContactFragment {
         .getContactListView()
         .getDecoration()
         .setTitleAlignBottom(false)
-        .setIndexDecorationBg(getResources().getColor(R.color.color_eff1f4))
-        .setColorTitleBottomLine(getResources().getColor(R.color.color_contact_suspension_line));
+        .setIndexDecorationBg(ContextCompat.getColor(getContext(), R.color.color_eff1f4))
+        .setColorTitleBottomLine(
+            ContextCompat.getColor(getContext(), R.color.color_contact_suspension_line));
     contactLayout.getContactListView().setViewHolderFactory(new ContactDefaultFactory());
     emptyView = viewBinding.emptyLayout;
     return viewBinding.getRoot();

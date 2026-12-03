@@ -16,6 +16,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.viewbinding.ViewBinding;
 import com.netease.yunxin.kit.common.ui.widgets.BackTitleBar;
 import com.netease.yunxin.kit.common.utils.NetworkUtils;
@@ -45,11 +46,11 @@ public class FunContactSelectorActivity extends BaseContactSelectorActivity {
         .getDecoration()
         .setTitleAlignBottom(true)
         .setShowTagOff(false)
-        .setIndexDecorationBg(getResources().getColor(R.color.title_transfer))
-        .setColorTitleBottomLine(getResources().getColor(R.color.title_transfer));
+        .setIndexDecorationBg(ContextCompat.getColor(this, R.color.title_transfer))
+        .setColorTitleBottomLine(ContextCompat.getColor(this, R.color.title_transfer));
     contactListView.setViewHolderFactory(new FunContactDefaultFactory());
     contactListView.configIndexTextBGColor(
-        getResources().getColor(R.color.fun_contact_primary_color));
+        ContextCompat.getColor(this, R.color.fun_contact_primary_color));
     emptyGroup = binding.emptyLayout;
     rvSelected = binding.rvSelected;
     titleBar = binding.title;
@@ -66,7 +67,7 @@ public class FunContactSelectorActivity extends BaseContactSelectorActivity {
         .setTitle(R.string.select)
         .setLeftText(R.string.fun_selector_close)
         .setActionText(getString(R.string.selector_sure_without_num))
-        .setActionTextColor(getResources().getColor(R.color.color_white))
+        .setActionTextColor(ContextCompat.getColor(this, R.color.color_white))
         .setActionListener(
             v -> {
               if (checkNetworkEnable && !NetworkUtils.isConnected()) {

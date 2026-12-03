@@ -129,6 +129,7 @@
                     android:button="@null"
                     android:checked="false"
                     android:clickable="false"
+                    android:visibility="gone"
                     android:background="@drawable/ic_ai_helper_selector"/>
             <ImageView android:id="@+id/chatMsgInputSwitch"
                 android:layout_width="@dimen/dimen_20_dp"

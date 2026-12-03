@@ -71,7 +71,7 @@
                 tools:ignore="SpUsage" />
 
             <TextView
-                android:id="@+id/tv_comment_name"
+                android:id="@+id/tv_team_owner"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:textSize="@dimen/dimen_12_dp"

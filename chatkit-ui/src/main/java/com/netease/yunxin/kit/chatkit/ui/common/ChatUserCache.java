@@ -6,8 +6,10 @@ package com.netease.yunxin.kit.chatkit.ui.common;
 
 import android.text.TextUtils;
 import com.netease.nimlib.sdk.v2.conversation.enums.V2NIMConversationType;
+import com.netease.nimlib.sdk.v2.message.V2NIMMessage;
 import com.netease.nimlib.sdk.v2.team.model.V2NIMTeamMember;
 import com.netease.nimlib.sdk.v2.user.V2NIMUser;
+import com.netease.nimlib.sdk.v2.utils.V2NIMConversationIdUtil;
 import com.netease.yunxin.kit.chatkit.cache.FriendUserCache;
 import com.netease.yunxin.kit.chatkit.cache.TeamMemberCache;
 import com.netease.yunxin.kit.chatkit.model.IMMessageInfo;
@@ -85,6 +87,31 @@ public class ChatUserCache {
   public String getConversationInfo(String conversationId) {
     String name = conversationNameMap.get(conversationId);
     return name == null ? conversationId : name;
+  }
+
+  /**
+   * 取会话显示名（用于收藏等需要"最新名称"的场景）。
+   *
+   * <p>单聊：好友备注 > 用户昵称（实时解析）；解析不到时回退会话缓存名。 群聊：回退会话缓存名（群名变更走群资料刷新链路）。
+   */
+  public String getConversationDisplayName(V2NIMMessage message) {
+    if (message == null) {
+      return "";
+    }
+    String conversationId = message.getConversationId();
+    String cachedName = getConversationInfo(conversationId);
+    if (message.getConversationType() != V2NIMConversationType.V2NIM_CONVERSATION_TYPE_P2P) {
+      return cachedName;
+    }
+    String targetId = V2NIMConversationIdUtil.conversationTargetId(conversationId);
+    if (TextUtils.isEmpty(targetId)) {
+      return cachedName;
+    }
+    String nickname = getNickname(targetId, V2NIMConversationType.V2NIM_CONVERSATION_TYPE_P2P);
+    if (TextUtils.isEmpty(nickname) || TextUtils.equals(nickname, targetId)) {
+      return cachedName;
+    }
+    return nickname;
   }
 
   public void removeConversationInfo(String conversationId) {

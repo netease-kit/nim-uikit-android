@@ -11,6 +11,7 @@ import com.netease.nimlib.sdk.v2.message.V2NIMMessageConverter;
 import com.netease.nimlib.sdk.v2.message.config.V2NIMMessageAIConfig;
 import com.netease.nimlib.sdk.v2.message.enums.V2NIMMessageAIStatus;
 import com.netease.nimlib.sdk.v2.message.enums.V2NIMMessageType;
+import com.netease.yunxin.kit.alog.ALog;
 import com.netease.yunxin.kit.chatkit.ChatCustomMsgFactory;
 import com.netease.yunxin.kit.chatkit.model.CustomAttachment;
 import com.netease.yunxin.kit.chatkit.model.IMMessageInfo;
@@ -21,6 +22,7 @@ import org.json.JSONObject;
 
 /** 收藏列表数据 包含收藏信息，以及解析转换之后的消息信息 */
 public class CollectionBean implements Serializable {
+  private static final String TAG = "CollectionBean";
 
   public static final int COLLECTION_TYPE_START = 1000;
   // 收藏类型，消息类型+1000
@@ -67,7 +69,7 @@ public class CollectionBean implements Serializable {
         }
 
       } catch (JSONException e) {
-        e.printStackTrace();
+        ALog.e(TAG, "exception", e);
       }
     }
   }

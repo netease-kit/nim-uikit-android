@@ -7,12 +7,74 @@ package com.netease.yunxin.kit.chatkit.ui.textSelectionHelper;
 import android.content.Context;
 import android.graphics.Rect;
 import android.text.Layout;
+import android.text.SpannableStringBuilder;
+import android.text.StaticLayout;
+import android.text.TextUtils;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.TextView;
 
 /** 文本布局工具类 */
 public class TextLayoutUtils {
+  /** 省略号使用排版规范的全角省略号（U+2026），避免不同语言下出现 "..." 的空隙 */
+  private static final String ELLIPSIS = "\u2026";
+
+  public static void limitLinesWithEllipsis(TextView textView, int maxLines) {
+    if (textView == null || maxLines <= 0) {
+      return;
+    }
+    // 先交给系统按行数裁剪并加省略号：首帧即为 3 行，不会先渲染全文再回退
+    textView.setMaxLines(maxLines);
+    textView.setEllipsize(TextUtils.TruncateAt.END);
+    textView.setHorizontallyScrolling(false);
+    textView.post(
+        () -> {
+          int width =
+              textView.getWidth()
+                  - textView.getTotalPaddingLeft()
+                  - textView.getTotalPaddingRight();
+          CharSequence content = textView.getText();
+          if (width <= 0 || content == null || content.length() == 0) {
+            return;
+          }
+          // 复用系统已完成的行布局判断，避免每次 bind 都新建 StaticLayout
+          Layout currentLayout = textView.getLayout();
+          if (currentLayout == null) {
+            currentLayout = createLayout(textView, content, width);
+          }
+          if (currentLayout.getLineCount() <= maxLines) {
+            return;
+          }
+          int end = currentLayout.getLineEnd(maxLines - 1);
+          while (end > 0) {
+            while (end > 0 && Character.isWhitespace(content.charAt(end - 1))) {
+              end--;
+            }
+            SpannableStringBuilder ellipsizedText =
+                new SpannableStringBuilder(content.subSequence(0, end));
+            ellipsizedText.append(ELLIPSIS);
+            if (createLayout(textView, ellipsizedText, width).getLineCount() <= maxLines) {
+              textView.setText(ellipsizedText);
+              textView.setMaxLines(maxLines);
+              textView.setEllipsize(null);
+              return;
+            }
+            end--;
+          }
+        });
+  }
+
+  private static StaticLayout createLayout(TextView textView, CharSequence text, int width) {
+    return new StaticLayout(
+        text,
+        textView.getPaint(),
+        width,
+        Layout.Alignment.ALIGN_NORMAL,
+        textView.getLineSpacingMultiplier(),
+        textView.getLineSpacingExtra(),
+        textView.getIncludeFontPadding());
+  }
+
   public static int getScreenWidth(Context context) {
     return context.getResources().getDisplayMetrics().widthPixels;
   }

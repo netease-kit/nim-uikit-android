@@ -5,6 +5,7 @@
 package com.netease.yunxin.kit.chatkit.ui.normal.search;
 
 import android.os.Bundle;
+import androidx.lifecycle.ViewModelProvider;
 import com.netease.nimlib.sdk.v2.conversation.enums.V2NIMConversationType;
 import com.netease.nimlib.sdk.v2.message.V2NIMMessage;
 import com.netease.yunxin.kit.chatkit.ui.page.viewmodel.ChatSearchDateViewModel;
@@ -21,7 +22,7 @@ public class ChatSearchDateActivity extends ChatDateSelectActivity {
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-    chatSearchDateViewModel = new ChatSearchDateViewModel();
+    chatSearchDateViewModel = new ViewModelProvider(this).get(ChatSearchDateViewModel.class);
     conversationId = getIntent().getStringExtra(RouterConstant.KEY_SESSION_ID);
     if (conversationId == null) {
       finish();

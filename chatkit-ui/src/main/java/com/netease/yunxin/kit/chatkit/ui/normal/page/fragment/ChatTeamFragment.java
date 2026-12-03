@@ -124,17 +124,21 @@ public class ChatTeamFragment extends NormalChatFragment {
       }
       String name = teamInfo.getName();
       if (ChatKitClient.isEarphoneMode()) {
-        SpannableString spannable = new SpannableString(name + "v");
         Drawable icon =
             ResourcesCompat.getDrawable(getResources(), R.drawable.ic_chat_audio_earphone, null);
-        int iconSize = getResources().getDimensionPixelSize(R.dimen.chat_earphone_icon_size);
-        if (icon != null) {
+        // 图标取不到时不拼占位符，避免标题里出现字母 "v"
+        // 图标取不到时不拼占位符，避免标题里出现字母 "v"
+        if (icon == null) {
+          chatView.getTitleBar().setTitle(name);
+        } else {
+          SpannableString spannable = new SpannableString(name + EARPHONE_ICON_PLACEHOLDER);
+          int iconSize = getResources().getDimensionPixelSize(R.dimen.chat_earphone_icon_size);
           icon.setBounds(0, 0, iconSize, iconSize); // 宽高根据需求调整
           ImageSpan imageSpan = new ImageSpan(icon, ImageSpan.ALIGN_BASELINE); // 图标与文字基线对齐
           int start = name.length();
           spannable.setSpan(imageSpan, start, start + 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+          chatView.getTitleBar().setTitle(spannable);
         }
-        chatView.getTitleBar().setTitle(spannable);
       } else {
         chatView.getTitleBar().setTitle(name);
       }
@@ -373,6 +377,10 @@ public class ChatTeamFragment extends NormalChatFragment {
   // 处理页面收到新消息
   @Override
   protected void onReceiveMessage(FetchResult<List<ChatMessageBean>> listFetchResult) {
+    if (!isAdded() || getContext() == null) {
+      // 页面已 detach：回调里读资源会抛 IllegalStateException
+      return;
+    }
     super.onReceiveMessage(listFetchResult);
     ALog.d(LIB_TAG, TAG, "onReceiveMessage");
     if (listFetchResult.getData() != null) {

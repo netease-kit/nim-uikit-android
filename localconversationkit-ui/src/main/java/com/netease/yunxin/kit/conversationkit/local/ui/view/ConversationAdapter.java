@@ -9,19 +9,28 @@ import static com.netease.yunxin.kit.conversationkit.local.ui.common.Conversatio
 import android.text.TextUtils;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.ListUpdateCallback;
 import androidx.recyclerview.widget.RecyclerView;
 import com.netease.yunxin.kit.alog.ALog;
+import com.netease.yunxin.kit.chatkit.IMKitConfigCenter;
+import com.netease.yunxin.kit.chatkit.OnlineStatusManager;
 import com.netease.yunxin.kit.common.ui.viewholder.BaseViewHolder;
 import com.netease.yunxin.kit.common.ui.viewholder.ViewHolderClickListener;
 import com.netease.yunxin.kit.conversationkit.local.ui.ILocalConversationFactory;
+import com.netease.yunxin.kit.conversationkit.local.ui.LocalConversationKitClient;
+import com.netease.yunxin.kit.conversationkit.local.ui.common.ConversationHelper;
+import com.netease.yunxin.kit.conversationkit.local.ui.fun.FunViewHolderFactory;
 import com.netease.yunxin.kit.conversationkit.local.ui.model.ConversationBean;
 import com.netease.yunxin.kit.conversationkit.local.ui.model.ConversationHeaderBean;
+import com.netease.yunxin.kit.conversationkit.local.ui.normal.ViewHolderFactory;
 import com.netease.yunxin.kit.conversationkit.local.ui.page.DefaultViewHolderFactory;
 import com.netease.yunxin.kit.corekit.im2.utils.RouterConstant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 /** 会话列表适配器 */
 public class ConversationAdapter extends RecyclerView.Adapter<BaseViewHolder> {
@@ -40,18 +49,184 @@ public class ConversationAdapter extends RecyclerView.Adapter<BaseViewHolder> {
   private boolean isShow = true;
   // 布局管理器,用于滚动到指定位置和获取第一个可见位置
   private final LinearLayoutManager layoutManager;
+  // 内容比较器：宿主使用自定义 item 视图且渲染了额外状态时，可通过 setter 覆盖默认比较口径
+  private Comparator<ConversationBean> contentComparator;
 
   public ConversationAdapter(LinearLayoutManager layoutManager) {
     this.layoutManager = layoutManager;
   }
 
-  // 设置数据，将原有数据清空，添加新数据
+  public void setContentComparator(Comparator<ConversationBean> comparator) {
+    this.contentComparator = comparator;
+  }
+
+  // 设置数据：内容变化走增量刷新，避免整表重绑导致滚动位置与动画丢失
   public void setData(List<ConversationBean> data) {
-    conversationList.clear();
+    List<ConversationBean> next = new ArrayList<>();
     if (data != null) {
-      conversationList.addAll(data);
-      notifyDataSetChanged();
+      next.addAll(data);
     }
+    if (!isShow || conversationList.isEmpty() || next.isEmpty()) {
+      conversationList.clear();
+      conversationList.addAll(next);
+      notifyDataSetChanged();
+      return;
+    }
+    DiffUtil.DiffResult diff =
+        DiffUtil.calculateDiff(new ConversationDiff(new ArrayList<>(conversationList), next), true);
+    conversationList.clear();
+    conversationList.addAll(next);
+    dispatchDiff(diff, conversationHeaderList.size());
+  }
+
+  private void dispatchDiff(DiffUtil.DiffResult diff, final int offset) {
+    diff.dispatchUpdatesTo(
+        new ListUpdateCallback() {
+          @Override
+          public void onInserted(int position, int count) {
+            notifyItemRangeInserted(offset + position, count);
+          }
+
+          @Override
+          public void onRemoved(int position, int count) {
+            notifyItemRangeRemoved(offset + position, count);
+          }
+
+          @Override
+          public void onMoved(int fromPosition, int toPosition) {
+            notifyItemMoved(offset + fromPosition, offset + toPosition);
+          }
+
+          @Override
+          public void onChanged(int position, int count, Object payload) {
+            notifyItemRangeChanged(offset + position, count, payload);
+          }
+        });
+  }
+
+  /**
+   * 会话内容 Diff。比较口径 = item 视图实际渲染的字段 + 影响渲染的外部状态（未读/免打扰/置顶/@标记等）。 宿主若替换了自定义 item 视图并渲染额外状态，需通过
+   * {@link #setContentComparator(Comparator)} 覆盖。
+   */
+  private class ConversationDiff extends DiffUtil.Callback {
+    private final List<ConversationBean> oldList;
+    private final List<ConversationBean> newList;
+
+    ConversationDiff(List<ConversationBean> oldList, List<ConversationBean> newList) {
+      this.oldList = oldList;
+      this.newList = newList;
+    }
+
+    @Override
+    public int getOldListSize() {
+      return oldList.size();
+    }
+
+    @Override
+    public int getNewListSize() {
+      return newList.size();
+    }
+
+    @Override
+    public boolean areItemsTheSame(int oldPos, int newPos) {
+      return TextUtils.equals(
+          oldList.get(oldPos).getConversationId(), newList.get(newPos).getConversationId());
+    }
+
+    @Override
+    public boolean areContentsTheSame(int oldPos, int newPos) {
+      ConversationBean a = oldList.get(oldPos);
+      ConversationBean b = newList.get(newPos);
+      if (contentComparator != null) {
+        return contentComparator.compare(a, b) == 0;
+      }
+      if (hasCustomConversationContent()) {
+        return false;
+      }
+      // 宿主自定义 item 视图时无法枚举其渲染字段 → 保守处理：一律按"内容已变"重绑，避免漏刷新
+      if (!isBuiltinFactory()) {
+        return false;
+      }
+      return Objects.equals(a.getConversationName(), b.getConversationName())
+          && Objects.equals(a.getConversationAvatar(), b.getConversationAvatar())
+          && Objects.equals(a.getAvatarName(), b.getAvatarName())
+          && Objects.equals(avatarOf(a), avatarOf(b))
+          && effectiveStickTopOf(a) == effectiveStickTopOf(b)
+          && a.getLastMsgTime() == b.getLastMsgTime()
+          && unreadOf(a) == unreadOf(b)
+          && muteOf(a) == muteOf(b)
+          && TextUtils.equals(lastMsgSignatureOf(a), lastMsgSignatureOf(b))
+          && ConversationHelper.hasAit(a.getConversationId())
+              == ConversationHelper.hasAit(b.getConversationId())
+          && onlineOf(a) == onlineOf(b);
+    }
+  }
+
+  private static boolean hasCustomConversationContent() {
+    return LocalConversationKitClient.getConversationUIConfig() != null
+        && LocalConversationKitClient.getConversationUIConfig().conversationCustom != null;
+  }
+
+  private static int unreadOf(ConversationBean bean) {
+    return bean.infoData == null ? 0 : bean.infoData.getUnreadCount();
+  }
+
+  private static boolean muteOf(ConversationBean bean) {
+    return bean.infoData != null && bean.infoData.isMute();
+  }
+
+  /** 在线状态由 OnlineStatusManager 缓存驱动，不在 ConversationBean 内，需单独比较 */
+  private static boolean onlineOf(ConversationBean bean) {
+    return IMKitConfigCenter.getEnableOnlineStatus()
+        && OnlineStatusManager.isOnlineSubscribe(bean.getTargetId());
+  }
+
+  /** 有效置顶状态：Bean 上保存的是 UI 操作后的结果，为空时回落到 SDK 值（与 holder 的取值方式保持一致） */
+  private static boolean effectiveStickTopOf(ConversationBean bean) {
+    Boolean stick = bean.isStickTop();
+    if (stick != null) {
+      return stick;
+    }
+    return bean.infoData != null && bean.infoData.isStickTop();
+  }
+
+  /** 原始头像字段：部分 holder 直接用 infoData.getAvatar() 渲染 */
+  private static String avatarOf(ConversationBean bean) {
+    return bean.infoData == null ? "" : bean.infoData.getAvatar();
+  }
+
+  /**
+   * 末条消息签名：clientId 相同也可能发生内容变化（撤回、编辑、发送态变化）， 故把文本、类型、撤回态、发送态一起纳入比较，与 getConversationText 的渲染输入对齐。
+   */
+  private static String lastMsgSignatureOf(ConversationBean bean) {
+    if (bean.infoData == null || bean.infoData.getLastMessage() == null) {
+      return "";
+    }
+    // 不声明 SDK 局部变量（避免 UI 模块新增 NIM SDK import，见规范 R1）
+    return String.valueOf(
+            bean.infoData.getLastMessage().getMessageRefer() == null
+                ? ""
+                : bean.infoData.getLastMessage().getMessageRefer().getMessageClientId())
+        + "|"
+        + bean.infoData.getLastMessage().getMessageType()
+        + "|"
+        + bean.infoData.getLastMessage().getLastMessageState()
+        + "|"
+        + bean.infoData.getLastMessage().getSendingState()
+        + "|"
+        + bean.infoData.getLastMessage().getText()
+        + "|"
+        + String.valueOf(
+            bean.infoData.getLastMessage().getAttachment() == null
+                ? ""
+                : bean.infoData.getLastMessage().getAttachment().getRaw());
+  }
+
+  /** 是否为 imkit 内置 item 视图（只有内置视图的渲染字段可以被完整枚举） */
+  private boolean isBuiltinFactory() {
+    return viewHolderFactory instanceof ViewHolderFactory
+        || viewHolderFactory instanceof FunViewHolderFactory
+        || viewHolderFactory instanceof DefaultViewHolderFactory;
   }
 
   public void setHeaderData(List<ConversationHeaderBean> data) {

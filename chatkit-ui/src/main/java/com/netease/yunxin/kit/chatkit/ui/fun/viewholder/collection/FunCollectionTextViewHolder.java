@@ -17,6 +17,7 @@ import com.netease.yunxin.kit.chatkit.ui.databinding.FunCollectionTextViewHolder
 import com.netease.yunxin.kit.chatkit.ui.interfaces.IMessageItemClickListener;
 import com.netease.yunxin.kit.chatkit.ui.model.ChatMessageBean;
 import com.netease.yunxin.kit.chatkit.ui.model.CollectionBean;
+import com.netease.yunxin.kit.chatkit.ui.textSelectionHelper.TextLayoutUtils;
 import com.netease.yunxin.kit.chatkit.ui.view.MarkDownViwUtils;
 
 /** 收藏消息文本消息view holder */
@@ -69,6 +70,7 @@ public class FunCollectionTextViewHolder extends FunCollectionBaseViewHolder {
         },
         position,
         null);
+    TextLayoutUtils.limitLinesWithEllipsis(textBinding.messageText, 3);
 
     // 非链接文本区域点击响应 item 点击事件
     textBinding.messageText.setOnClickListener(

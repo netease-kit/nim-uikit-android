@@ -27,6 +27,7 @@ import com.netease.yunxin.kit.chatkit.ui.databinding.FunChatSearchFileItemBindin
 import com.netease.yunxin.kit.chatkit.ui.interfaces.IItemClickListener;
 import com.netease.yunxin.kit.chatkit.ui.model.MessageGroup;
 import com.netease.yunxin.kit.common.ui.utils.AvatarColor;
+import com.netease.yunxin.kit.common.utils.FileUtils;
 import com.netease.yunxin.kit.corekit.im2.model.IMMessageProgress;
 import java.util.Collections;
 import java.util.Date;
@@ -186,7 +187,7 @@ public class FunChatSearchFileAdapter extends RecyclerView.Adapter<RecyclerView.
       holder.binding.displaySize.setText(ChatUtils.formatFileSize(attachment.getSize()));
       String ext = attachment.getExt();
       if (ext == null || ext.isEmpty()) {
-        ext = com.netease.yunxin.kit.common.utils.FileUtils.getFileExtension(attachment.getName());
+        ext = FileUtils.getFileExtension(attachment.getName());
       }
       if (ext != null && ext.startsWith(".")) {
         ext = ext.substring(1);

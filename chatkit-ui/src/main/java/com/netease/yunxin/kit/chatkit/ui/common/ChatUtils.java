@@ -672,7 +672,7 @@ public class ChatUtils {
                     jsonObject.getString(ChatConstants.KEY_EXTENSION_STICKY_PERMISSION));
           }
         } catch (JSONException e) {
-          e.printStackTrace();
+          ALog.e(TAG, "exception", e);
         }
       }
       if (isAllAllow) {

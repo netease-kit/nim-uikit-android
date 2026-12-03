@@ -60,7 +60,7 @@ public class FunChatSettingActivity extends BaseLocalActivity {
   protected void onCreate(@Nullable Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     EventCenter.registerEventNotify(closeEventNotify);
-    changeStatusBarColor(R.color.color_white);
+    changeSystemBarColor(R.color.color_white);
     binding = FunChatSettingActivityBinding.inflate(getLayoutInflater());
     viewModel = new ViewModelProvider(this).get(ChatSettingViewModel.class);
     setContentView(binding.getRoot());
@@ -70,6 +70,12 @@ public class FunChatSettingActivity extends BaseLocalActivity {
         .setTitle(R.string.chat_setting);
     initView();
     initData();
+  }
+
+  @Override
+  protected void onDestroy() {
+    EventCenter.unregisterEventNotify(closeEventNotify);
+    super.onDestroy();
   }
 
   private void initView() {

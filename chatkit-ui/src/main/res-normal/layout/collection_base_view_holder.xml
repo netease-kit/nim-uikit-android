@@ -81,7 +81,8 @@
 
             <com.netease.yunxin.kit.common.ui.widgets.LongClickableFrameLayout
                 android:id="@+id/messageContainer"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"/>
 
     </LinearLayout>

@@ -11,6 +11,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import com.netease.nimlib.sdk.search.model.RecordHitInfo;
 import com.netease.yunxin.kit.contactkit.ui.R;
 import com.netease.yunxin.kit.contactkit.ui.databinding.FunForwardFriendSelectorLayoutBinding;
@@ -44,7 +45,9 @@ public class FunFriendSelectorFragment extends BaseFriendSelectorFragment {
     RecordHitInfo recordHitInfo = new RecordHitInfo(start, end);
     binding.tvNoResult.setText(
         getSelectSpanText(
-            getResources().getColor(R.color.fun_contact_primary_color), showText, recordHitInfo));
+            ContextCompat.getColor(getContext(), R.color.fun_contact_primary_color),
+            showText,
+            recordHitInfo));
     super.showSearchResultEmptyView();
   }
 }

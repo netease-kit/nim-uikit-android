@@ -37,7 +37,7 @@ public class FunDateSelectActivity extends BaseLocalActivity {
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-    changeStatusBarColor(R.color.fun_chat_secondary_page_bg_color);
+    changeSystemBarColor(R.color.fun_chat_secondary_page_bg_color);
     binding = FunChatCalendarRangeActivityBinding.inflate(getLayoutInflater());
     setContentView(binding.getRoot());
     binding.searchTitleBar.setTitle(R.string.chat_calendar_filter_by_date);

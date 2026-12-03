@@ -42,7 +42,9 @@ public class CollectionDetailActivity extends CollectionDetailBaseActivity {
   }
 
   public static void launch(Context context, CollectionBean collection) {
-    collectionBean = collection;
-    XKitRouter.withKey(RouterConstant.PATH_COLLECTION_DETAIL_PAGE).withContext(context).navigate();
+    XKitRouter.withKey(RouterConstant.PATH_COLLECTION_DETAIL_PAGE)
+        .withContext(context)
+        .withParam(RouterConstant.KEY_COLLECTION_BEAN, collection)
+        .navigate();
   }
 }

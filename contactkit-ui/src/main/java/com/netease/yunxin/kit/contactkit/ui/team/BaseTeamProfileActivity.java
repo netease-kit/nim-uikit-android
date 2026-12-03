@@ -12,7 +12,8 @@ import android.widget.Toast;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.ViewModelProvider;
 import com.netease.nimlib.sdk.v2.team.model.V2NIMTeam;
-import com.netease.yunxin.kit.chatkit.model.TeamMemberWithUserInfo;
+import com.netease.nimlib.sdk.v2.user.V2NIMUser;
+import com.netease.yunxin.kit.chatkit.cache.FriendUserCache;
 import com.netease.yunxin.kit.chatkit.utils.TeamUtils;
 import com.netease.yunxin.kit.common.ui.activities.BaseLocalActivity;
 import com.netease.yunxin.kit.common.ui.viewmodel.LoadStatus;
@@ -22,6 +23,7 @@ import com.netease.yunxin.kit.common.utils.NetworkUtils;
 import com.netease.yunxin.kit.contactkit.ui.R;
 import com.netease.yunxin.kit.contactkit.ui.utils.ColorUtils;
 import com.netease.yunxin.kit.contactkit.ui.utils.ContactUtils;
+import com.netease.yunxin.kit.corekit.im2.model.UserWithFriend;
 import com.netease.yunxin.kit.corekit.im2.utils.RouterConstant;
 import com.netease.yunxin.kit.corekit.route.XKitRouter;
 import java.util.Objects;
@@ -157,16 +159,29 @@ public abstract class BaseTeamProfileActivity extends BaseLocalActivity {
     }
   }
 
-  protected void bindTeamOwnerData(TeamMemberWithUserInfo memberWithUserInfo) {
-    if (memberWithUserInfo != null) {
-      if (tvTeamOwner != null) {
-        String teamIntroduce =
-            String.format(
-                getString(R.string.team_info_owner_text),
-                memberWithUserInfo.getNameWithoutFriendAlias());
-        tvTeamOwner.setText(teamIntroduce);
-      }
+  /**
+   * 展示群主：优先级 好友备注 > 用户昵称 > 账号。
+   *
+   * <p>群名片页可能在「搜索加入群组」流程中打开，此时没有群成员缓存， 昵称取用户信息（异步），备注取好友缓存（同步）。
+   */
+  protected void bindTeamOwnerData(V2NIMUser ownerUser) {
+    if (tvTeamOwner == null || ownerUser == null) {
+      return;
     }
+    String ownerAccount = ownerUser.getAccountId();
+    String remark = getFriendRemark(ownerAccount);
+    String nickname = ownerUser.getName();
+    String display =
+        !TextUtils.isEmpty(remark)
+            ? remark
+            : (!TextUtils.isEmpty(nickname) ? nickname : ownerAccount);
+    tvTeamOwner.setText(String.format(getString(R.string.team_info_owner_text), display));
+  }
+
+  /** 好友备注（好友缓存，未加好友则为空） */
+  private String getFriendRemark(String account) {
+    UserWithFriend friend = FriendUserCache.getFriendByAccount(account);
+    return friend == null ? null : friend.getAlias();
   }
 
   protected void applyJoinTeam() {

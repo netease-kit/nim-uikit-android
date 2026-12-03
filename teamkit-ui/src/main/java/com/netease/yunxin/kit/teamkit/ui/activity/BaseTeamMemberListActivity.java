@@ -101,7 +101,7 @@ public abstract class BaseTeamMemberListActivity extends BaseLocalActivity {
     checkViews();
     setContentView(rootView);
 
-    changeStatusBarColor(R.color.color_white);
+    changeSystemBarColor(R.color.color_white);
 
     V2NIMTeam teamInfo = (V2NIMTeam) getIntent().getSerializableExtra(RouterConstant.KEY_TEAM_INFO);
     teamId = getIntent().getStringExtra(RouterConstant.KEY_TEAM_ID);
@@ -120,6 +120,12 @@ public abstract class BaseTeamMemberListActivity extends BaseLocalActivity {
     }
     initUI();
     initData();
+  }
+
+  @Override
+  protected void onDestroy() {
+    EventCenter.unregisterEventNotify(closeEventNotify);
+    super.onDestroy();
   }
 
   protected void refreshUI() {
