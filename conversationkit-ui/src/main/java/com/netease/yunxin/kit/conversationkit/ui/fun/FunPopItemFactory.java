@@ -165,7 +165,7 @@ public final class FunPopItemFactory {
         0);
     textView.setMinWidth((int) context.getResources().getDimension(R.dimen.fun_add_pop_item_width));
     textView.setTextColor(
-        context.getResources().getColor(R.color.fun_conversation_add_pop_text_color));
+        ContextCompat.getColor(context, R.color.fun_conversation_add_pop_text_color));
     textView.setCompoundDrawablePadding(marginSize);
     return textView;
   }

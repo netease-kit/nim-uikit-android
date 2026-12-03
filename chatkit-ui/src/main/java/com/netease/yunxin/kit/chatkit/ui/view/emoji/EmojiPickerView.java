@@ -89,6 +89,8 @@ public class EmojiPickerView extends LinearLayout implements IEmojiCategoryChang
       uiHandler.removeCallbacks(selectedVisibleRunnable);
       selectedVisibleRunnable = null;
     }
+    // 其余延时任务一并清空，避免视图销毁后仍持有本 View
+    uiHandler.removeCallbacksAndMessages(null);
     if (gifView != null) {
       gifView.release();
     }

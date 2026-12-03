@@ -8,7 +8,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="@dimen/chat_pop_menu_item_width"
     android:layout_height="@dimen/chat_pop_menu_item_height"
-    android:paddingVertical="@dimen/chat_pop_menu_item_vertical_padding"
+    android:paddingVertical="2dp"
     android:layout_gravity="center_horizontal"
     android:gravity="center_horizontal"
     android:orientation="vertical">

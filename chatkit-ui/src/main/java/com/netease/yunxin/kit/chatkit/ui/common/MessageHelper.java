@@ -50,6 +50,7 @@ import com.netease.nimlib.sdk.v2.message.enums.V2NIMMessageNotificationType;
 import com.netease.nimlib.sdk.v2.message.enums.V2NIMMessageType;
 import com.netease.nimlib.sdk.v2.message.params.V2NIMAddCollectionParams;
 import com.netease.nimlib.sdk.v2.message.params.V2NIMMessageAIConfigParams;
+import com.netease.nimlib.sdk.v2.message.params.V2NIMMessageInsertParams;
 import com.netease.nimlib.sdk.v2.message.params.V2NIMSendMessageParams;
 import com.netease.nimlib.sdk.v2.message.result.V2NIMSendMessageResult;
 import com.netease.nimlib.sdk.v2.team.enums.V2NIMTeamChatBannedMode;
@@ -95,6 +96,8 @@ import org.json.JSONObject;
 
 /** 消息相关工具类，主要用于创建消息，消息内容解析等 */
 public class MessageHelper {
+
+  private static final String TRANSLATION_LOCAL_EXTENSION_KEY = "translation";
 
   //撤回可编辑时间，单位毫秒
   public static final long REVOKE_TIME_INTERVAL = 2 * 60 * 1000;
@@ -718,7 +721,7 @@ public class MessageHelper {
       gapTime = ChatKitClient.getChatUIConfig().revokeEditTimeGap * 60000;
     }
     return !isReceivedMessage(data)
-        && canRevokeEdit(data.getMessageData().getMessage())
+        && canRevokeEdit(message)
         && (SystemClock.elapsedRealtime() - data.revokeMsgTime < gapTime)
         && data.revokeMsgEdit;
   }
@@ -992,13 +995,24 @@ public class MessageHelper {
   }
 
   public static void clearAitAndReplyInfo(V2NIMMessage message) {
-    if (message != null && message.getServerExtension() != null) {
+    if (message == null) {
+      return;
+    }
+    if (message.getServerExtension() != null) {
       Map<String, Object> remote =
           MessageExtensionHelper.parseJsonStringToMap(message.getServerExtension());
       if (remote != null) {
         remote.remove(ChatKitUIConstant.REPLY_REMOTE_EXTENSION_KEY);
         remote.remove(ChatKitUIConstant.AIT_REMOTE_EXTENSION_KEY);
         message.setServerExtension(new JSONObject(remote).toString());
+      }
+    }
+    if (message.getLocalExtension() != null) {
+      Map<String, Object> local =
+          MessageExtensionHelper.parseJsonStringToMap(message.getLocalExtension());
+      if (local != null && local.containsKey(TRANSLATION_LOCAL_EXTENSION_KEY)) {
+        local.remove(TRANSLATION_LOCAL_EXTENSION_KEY);
+        message.setLocalExtension(new JSONObject(local).toString());
       }
     }
   }
@@ -1063,12 +1077,15 @@ public class MessageHelper {
     map.put(KEY_REVOKE_TIME_TAG, SystemClock.elapsedRealtime());
     map.put(RouterConstant.KEY_REVOKE_EDIT_TAG, false);
     revokeMessage.setLocalExtension(new JSONObject(map).toString());
-    ChatRepo.insertMessageToLocal(
-        revokeMessage,
-        revokeNotification.getMessageRefer().getConversationId(),
-        revokeNotification.getRevokeAccountId(),
-        revokeNotification.getMessageRefer().getCreateTime(),
-        null);
+    // 使用扩展接口插入：撤回提示不计入未读数，但仍更新会话最后一条消息（lastMessageUpdateEnabled=true）
+    V2NIMMessageInsertParams insertParams =
+        new V2NIMMessageInsertParams(
+            revokeNotification.getMessageRefer().getConversationId(),
+            revokeNotification.getRevokeAccountId(),
+            revokeNotification.getMessageRefer().getCreateTime(),
+            true);
+    insertParams.setUnreadEnabled(false);
+    ChatRepo.insertMessageToLocalEx(revokeMessage, insertParams, null);
     ALog.d(LIB_TAG, TAG, "saveLocalMessageForOthersRevokeMessage");
   }
 
@@ -1112,7 +1129,7 @@ public class MessageHelper {
           data.put("body", body == null ? "" : body);
           data.put("title", title == null ? "" : title);
         } catch (JSONException e) {
-          e.printStackTrace();
+          ALog.e(TAG, "exception", e);
         }
         map.put(KEY_REVOKE_RICH_CONTENT_TAG, data);
       }
@@ -1285,7 +1302,7 @@ public class MessageHelper {
       obj.put("sdk_version", NIMClient.getSDKVersion());
       obj.put("message_count", message_count);
     } catch (JSONException e) {
-      e.printStackTrace();
+      ALog.e(TAG, "exception", e);
     }
     return obj.toString();
   }
@@ -1613,7 +1630,7 @@ public class MessageHelper {
       paramJson.put("avatar", senderAvatar);
       paramJson.put("conversationName", conversationName);
     } catch (JSONException e) {
-      e.printStackTrace();
+      ALog.e(TAG, "exception", e);
     }
     V2NIMAddCollectionParams params =
         V2NIMAddCollectionParams.V2NIMAddCollectionParamsBuilder.builder(type, paramJson.toString())

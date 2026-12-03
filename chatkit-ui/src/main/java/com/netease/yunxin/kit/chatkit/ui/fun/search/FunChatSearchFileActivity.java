@@ -56,7 +56,7 @@ public class FunChatSearchFileActivity extends BaseLocalActivity {
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-    changeStatusBarColor(R.color.fun_chat_secondary_page_bg_color);
+    changeSystemBarColor(R.color.fun_chat_secondary_page_bg_color);
     binding = FunChatSearchFileListActivityBinding.inflate(getLayoutInflater());
     setContentView(binding.getRoot());
     initViews();

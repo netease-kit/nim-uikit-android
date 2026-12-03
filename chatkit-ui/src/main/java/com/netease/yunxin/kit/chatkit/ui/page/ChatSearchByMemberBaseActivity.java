@@ -111,9 +111,9 @@ public abstract class ChatSearchByMemberBaseActivity extends BaseLocalActivity {
     if (viewModel == null) {
       return;
     }
-    viewModel.getSearchMessagesLiveData().observeForever(this::onMessageLoad);
-    viewModel.getUserChangeLiveData().observeForever(this::onUserChange);
-    viewModel.getMessageDeletedLiveData().observeForever(this::onDeleteOrRevokeMessage);
+    viewModel.getSearchMessagesLiveData().observe(this, this::onMessageLoad);
+    viewModel.getUserChangeLiveData().observe(this, this::onUserChange);
+    viewModel.getMessageDeletedLiveData().observe(this, this::onDeleteOrRevokeMessage);
   }
 
   protected void onUserChange(FetchResult<List<String>> result) {

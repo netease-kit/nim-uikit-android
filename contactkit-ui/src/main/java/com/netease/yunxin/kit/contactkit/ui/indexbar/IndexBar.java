@@ -18,6 +18,7 @@ import android.view.View;
 import android.widget.TextView;
 import androidx.annotation.ColorInt;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import com.netease.yunxin.kit.contactkit.ui.R;
 import com.netease.yunxin.kit.contactkit.ui.indexbar.bean.IndexPinyinBean;
@@ -117,8 +118,8 @@ public class IndexBar extends View {
                 TypedValue.COMPLEX_UNIT_SP,
                 8,
                 getResources().getDisplayMetrics()); //default text size
-    textColor = getContext().getResources().getColor(R.color.color_contact_primary_text);
-    textColorPressed = getContext().getResources().getColor(R.color.color_white);
+    textColor = ContextCompat.getColor(getContext(), R.color.color_contact_primary_text);
+    textColorPressed = ContextCompat.getColor(getContext(), R.color.color_white);
     mPressedBackground = Color.TRANSPARENT; //default background color
     TypedArray typedArray =
         context.getTheme().obtainStyledAttributes(attrs, R.styleable.IndexBar, defStyleAttr, 0);
@@ -146,7 +147,7 @@ public class IndexBar extends View {
 
     backgroundPaint = new Paint();
     backgroundPaint.setAntiAlias(true);
-    backgroundPaint.setColor(context.getResources().getColor(R.color.color_contact_index_bar_bg));
+    backgroundPaint.setColor(ContextCompat.getColor(context, R.color.color_contact_index_bar_bg));
 
     //set default index pressed listener
     setOnIndexPressedListener(

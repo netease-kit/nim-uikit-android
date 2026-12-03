@@ -128,7 +128,9 @@ public abstract class ChatBaseMessageViewHolder extends CommonBaseMessageViewHol
           onMessageSignal(message);
         } else if (TextUtils.equals(payloadItem, ActionConstants.PAYLOAD_REPLY)) {
           // 消息回复
-          setReplyInfo(message);
+          if (needShowReplyInfo(message)) {
+            setReplyInfo(message);
+          }
         } else if (TextUtils.equals(payloadItem, ActionConstants.PAYLOAD_SELECT_STATUS)) {
           setSelectStatus(message);
         } else if (TextUtils.equals(payloadItem, ActionConstants.PAYLOAD_VOICE_TO_TEXT)) {
@@ -181,8 +183,10 @@ public abstract class ChatBaseMessageViewHolder extends CommonBaseMessageViewHol
     if (needMessageClickAndExtra()) {
       // 设置消息点击回调集合
       setStatusCallback();
-      // 渲染回复消息展示
-      setReplyInfo(message);
+      // 渲染回复消息展示（撤回提示不展示引用，但数据保留供重新编辑恢复）
+      if (needShowReplyInfo(message)) {
+        setReplyInfo(message);
+      }
       // 设置消息中的用户个人信息内容
       setUserInfo(message);
       // 设置消息状态展示
@@ -331,8 +335,10 @@ public abstract class ChatBaseMessageViewHolder extends CommonBaseMessageViewHol
     if (needMessageClickAndExtra()) {
       // 设置消息点击回调集合
       setStatusCallback();
-      // 渲染回复消息展示
-      setReplyInfo(message);
+      // 渲染回复消息展示（撤回提示不展示引用，但数据保留供重新编辑恢复）
+      if (needShowReplyInfo(message)) {
+        setReplyInfo(message);
+      }
       // 设置消息中的用户个人信息内容
       setUserInfo(message);
       // 设置消息状态展示
@@ -646,6 +652,15 @@ public abstract class ChatBaseMessageViewHolder extends CommonBaseMessageViewHol
    * @param messageBean 待展示消息体
    */
   protected void setReplyInfo(ChatMessageBean messageBean) {}
+
+  /**
+   * 是否需要展示引用（回复）UI。
+   *
+   * <p>撤回后的提示消息虽然仍保留引用扩展（供「撤回后重新编辑」恢复引用），但展示上不应再出现引用区块； 需要定制的皮肤可覆写本方法。
+   */
+  protected boolean needShowReplyInfo(ChatMessageBean messageBean) {
+    return messageBean != null && !messageBean.isRevoked();
+  }
 
   protected void setSelectStatus(ChatMessageBean message) {
     // 当前账户发送消息的消息体右移

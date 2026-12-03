@@ -34,7 +34,7 @@ public class CollectionDetailBaseActivity extends BaseLocalActivity {
 
   protected ChatForwardBaseActBinding viewBinding;
 
-  protected static CollectionBean collectionBean;
+  protected CollectionBean collectionBean;
 
   protected ChatForwardMsgViewModel viewModel;
   private ChatMessageAdapter messageAdapter;
@@ -44,15 +44,20 @@ public class CollectionDetailBaseActivity extends BaseLocalActivity {
     super.onCreate(savedInstanceState);
     viewBinding = ChatForwardBaseActBinding.inflate(getLayoutInflater());
     setContentView(viewBinding.getRoot());
-    initData();
-    initView();
+    if (initData()) {
+      initView();
+    }
   }
 
-  private void initData() {
-    if (collectionBean == null) {
+  private boolean initData() {
+    collectionBean =
+        (CollectionBean) getIntent().getSerializableExtra(RouterConstant.KEY_COLLECTION_BEAN);
+    if (collectionBean == null || collectionBean.getMessageData() == null) {
       finish();
+      return false;
     }
     viewModel = new ViewModelProvider(this).get(ChatForwardMsgViewModel.class);
+    return true;
   }
 
   private void initView() {

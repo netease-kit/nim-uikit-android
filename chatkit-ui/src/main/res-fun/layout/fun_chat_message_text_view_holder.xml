@@ -8,7 +8,7 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:layout_margin="@dimen/dimen_12_dp">
+    android:layout_margin="@dimen/dimen_10_dp">
 
     <!--
         原文气泡容器：背景由 FunChatBaseMessageViewHolder.onMessageBackgroundConfig()

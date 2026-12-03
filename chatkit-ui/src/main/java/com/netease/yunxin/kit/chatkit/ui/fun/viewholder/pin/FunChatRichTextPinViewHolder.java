@@ -12,6 +12,7 @@ import com.netease.yunxin.kit.chatkit.ui.custom.RichTextAttachment;
 import com.netease.yunxin.kit.chatkit.ui.databinding.FunChatBasePinViewHolderBinding;
 import com.netease.yunxin.kit.chatkit.ui.databinding.FunChatRichTextPinViewHolderBinding;
 import com.netease.yunxin.kit.chatkit.ui.model.ChatMessageBean;
+import com.netease.yunxin.kit.chatkit.ui.textSelectionHelper.TextLayoutUtils;
 
 /** view holder for Text message */
 public class FunChatRichTextPinViewHolder extends FunChatBasePinViewHolder {
@@ -52,6 +53,8 @@ public class FunChatRichTextPinViewHolder extends FunChatBasePinViewHolder {
 
         // 指定模式（例如只识别电话和邮箱）
         TextLinkifyUtils.addLinks(textBinding.messageContent, null, position, null);
+        // 富文本内容与文本消息保持一致：最多 3 行，超出补省略号
+        TextLayoutUtils.limitLinesWithEllipsis(textBinding.messageContent, 2);
       }
     }
   }

@@ -134,7 +134,7 @@ public abstract class BaseTeamSettingActivity extends BaseLocalActivity {
     checkViews();
     setContentView(rootView);
 
-    changeStatusBarColor(R.color.color_team_page_bg);
+    changeSystemBarColor(R.color.color_team_page_bg);
     showLoading();
     teamId = getIntent().getStringExtra(KEY_TEAM_ID);
     if (teamId == null) {
@@ -234,7 +234,8 @@ public abstract class BaseTeamSettingActivity extends BaseLocalActivity {
     // 查询群信息和本人群成员信息回调
     settingViewModel
         .getTeamWitheMemberData()
-        .observeForever(
+        .observe(
+            this,
             result -> {
               dismissLoading();
               if (result.getData() == null || !result.isSuccess()) {
@@ -255,7 +256,8 @@ public abstract class BaseTeamSettingActivity extends BaseLocalActivity {
     // 监听群信息变更，如果群的邀请模式和编辑群信息权限变更，需要UI进行更新
     settingViewModel
         .getTeamUpdateData()
-        .observeForever(
+        .observe(
+            this,
             result -> {
               if (result.getData() == null || !result.isSuccess()) {
                 finish();
@@ -344,7 +346,8 @@ public abstract class BaseTeamSettingActivity extends BaseLocalActivity {
     // 群成员变更监听
     settingViewModel
         .getRemoveMembersData()
-        .observeForever(
+        .observe(
+            this,
             result -> {
               if (result.getLoadStatus() == LoadStatus.Success) {
                 if (adapter != null) {
@@ -356,7 +359,8 @@ public abstract class BaseTeamSettingActivity extends BaseLocalActivity {
     // 群置顶开关监听
     settingViewModel
         .getStickData()
-        .observeForever(
+        .observe(
+            this,
             resultInfo -> {
               if (!resultInfo.isSuccess()) {
                 handleNetworkBrokenResult(this, resultInfo);
@@ -370,7 +374,8 @@ public abstract class BaseTeamSettingActivity extends BaseLocalActivity {
     // 群消息提醒开关监听
     settingViewModel
         .getNotifyData()
-        .observeForever(
+        .observe(
+            this,
             resultInfo -> {
               if (!resultInfo.isSuccess()) {
                 handleNetworkBrokenResult(this, resultInfo);
@@ -382,7 +387,8 @@ public abstract class BaseTeamSettingActivity extends BaseLocalActivity {
     // 群禁言开关监听
     settingViewModel
         .getMuteTeamAllMemberData()
-        .observeForever(
+        .observe(
+            this,
             booleanResultInfo -> {
               if (booleanResultInfo.isSuccess()) {
                 return;

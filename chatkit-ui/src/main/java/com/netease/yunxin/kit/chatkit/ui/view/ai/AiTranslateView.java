@@ -15,6 +15,7 @@ import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 import com.netease.yunxin.kit.chatkit.ui.R;
 import com.netease.yunxin.kit.chatkit.ui.databinding.ChatAiTranslateLayoutBinding;
 import com.netease.yunxin.kit.common.ui.utils.ToastX;
@@ -142,7 +143,8 @@ public class AiTranslateView extends FrameLayout {
 
   // 初始化数据，获取目标翻译语音，设置翻译接口监听
   protected void initData() {
-    viewModel = new AiTranslateViewModel();
+    viewModel =
+        new ViewModelProvider((AppCompatActivity) getContext()).get(AiTranslateViewModel.class);
     loadLanguageList();
     viewModel
         .getTranslateResultLiveData()

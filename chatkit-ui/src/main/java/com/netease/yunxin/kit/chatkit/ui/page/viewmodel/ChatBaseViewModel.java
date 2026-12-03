@@ -87,6 +87,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -150,6 +151,40 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
   private final MutableLiveData<FetchResult<List<V2NIMMessagePin>>> pinedMessageListLiveData =
       new MutableLiveData<>();
 
+  private void emitMessageUpdate(MessageUpdateType updateType, List<ChatMessageBean> messages) {
+    FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>> result =
+        new FetchResult<>(LoadStatus.Success);
+    result.setData(new Pair<>(updateType, messages));
+    result.setType(FetchResult.FetchType.Update);
+    result.setTypeIndex(-1);
+    emitMessageUpdate(result);
+  }
+
+  private void emitMessageUpdate(
+      FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>> result) {
+    updateMessageLiveData.setValue(result);
+  }
+
+  private void emitReactionMessage(ChatMessageBean bean) {
+    reactionMessageLiveData.setValue(bean);
+  }
+
+  private void emitMessageList(FetchResult<List<ChatMessageBean>> result) {
+    messageLiveData.setValue(result);
+  }
+
+  private void emitAttachmentProgress(String messageClientId, int progress) {
+    FetchResult<IMMessageProgress> result = new FetchResult<>(LoadStatus.Success);
+    result.setData(new IMMessageProgress(messageClientId, progress));
+    result.setType(FetchResult.FetchType.Update);
+    result.setTypeIndex(-1);
+    attachmentProgressMutableLiveData.setValue(result);
+  }
+
+  private void emitRevokeMessage(FetchResult<List<MessageRevokeInfo>> result) {
+    revokeMessageLiveData.setValue(result);
+  }
+
   private final MutableLiveData<ChatMessageBean> reactionMessageLiveData = new MutableLiveData<>();
 
   private final MutableLiveData<V2NIMMessageQuickCommentNotification> reactionNotificationLiveData =
@@ -164,6 +199,17 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
   // 当前会话类型
   private V2NIMConversationType mSessionType;
   protected boolean destroyed;
+
+  // 语音转文字结果只在本聊天页内有效：按消息 clientId 缓存，页面（ViewModel）销毁即丢弃，不落库
+  // 上限 200 条并淘汰最早一条，避免长时间停留的极端场景下无界增长
+  private static final int VOICE_TO_TEXT_CACHE_MAX = 200;
+  private final Map<String, String> voiceToTextCache =
+      new LinkedHashMap<String, String>() {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+          return size() > VOICE_TO_TEXT_CACHE_MAX;
+        }
+      };
   // 是否群聊
   protected boolean mIsTeamGroup = false;
   // 是否显示已读状态
@@ -327,12 +373,7 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
             }
             messageList.add(msgBean);
           }
-          FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>> messageUpdateResult =
-              new FetchResult<>(LoadStatus.Success);
-          messageUpdateResult.setData(new Pair<>(MessageUpdateType.UpdateMessage, messageList));
-          messageUpdateResult.setType(FetchResult.FetchType.Update);
-          messageUpdateResult.setTypeIndex(-1);
-          updateMessageLiveData.setValue(messageUpdateResult);
+          emitMessageUpdate(MessageUpdateType.UpdateMessage, messageList);
         }
 
         @Override
@@ -368,11 +409,7 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
           if (message.getConversationId() != null
               && message.getConversationId().equals(mConversationId)) {
             ALog.i(LIB_TAG, TAG, "onMessageAttachmentDownloadProgress -->> " + progress);
-            FetchResult<IMMessageProgress> result = new FetchResult<>(LoadStatus.Success);
-            result.setData(new IMMessageProgress(message.getMessageClientId(), progress));
-            result.setType(FetchResult.FetchType.Update);
-            result.setTypeIndex(-1);
-            attachmentProgressMutableLiveData.setValue(result);
+            emitAttachmentProgress(message.getMessageClientId(), progress);
           }
         }
 
@@ -388,18 +425,15 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
             return;
           }
           ALog.i(LIB_TAG, TAG, "onMessagesUpdate -->> " + messages.size() + ", type:" + type);
-          FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>> messageUpdateResult =
-              new FetchResult<>(LoadStatus.Success);
-          messageUpdateResult.setData(
-              new Pair<>(type, MessageParamBuildUtils.convertToChatBeans(messages)));
-          messageUpdateResult.setType(FetchResult.FetchType.Update);
-          messageUpdateResult.setTypeIndex(-1);
-          updateMessageLiveData.setValue(messageUpdateResult);
+          emitMessageUpdate(type, MessageParamBuildUtils.convertToChatBeans(messages));
         }
 
         // 接收到新消息
         @Override
         public void onReceiveMessages(@NonNull List<IMMessageInfo> messages) {
+          if (messages.isEmpty()) {
+            return;
+          }
           IMMessageInfo firstMessage = messages.get(0);
           if (!firstMessage.getMessage().getConversationId().equals(mConversationId)) {
             return;
@@ -497,7 +531,7 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
           result.setData(revokedList);
           result.setType(FetchResult.FetchType.Remove);
           result.setTypeIndex(-1);
-          revokeMessageLiveData.setValue(result);
+          emitRevokeMessage(result);
         }
 
         @Override
@@ -635,7 +669,7 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
             for (ChatMessageBean bean : beans) {
               List<V2NIMMessageQuickComment> comments = findQuickComments(result, bean);
               bean.getReactionState().replace(comments);
-              reactionMessageLiveData.setValue(bean);
+              emitReactionMessage(bean);
             }
           }
         });
@@ -812,7 +846,7 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
                     List<V2NIMMessageQuickComment> comments = findQuickComments(result, bean);
                     bean.getReactionState().replace(comments);
                     reactionOperations.remove(clientId + ":" + comment.getIndex());
-                    reactionMessageLiveData.setValue(bean);
+                    emitReactionMessage(bean);
                   }
                 });
           }
@@ -880,7 +914,7 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
                   errorCode == RES_REVOKE_TIMEOUT
                       ? R.string.chat_message_revoke_over_time
                       : R.string.chat_message_revoke_error);
-              revokeMessageLiveData.setValue(fetchResult);
+              emitRevokeMessage(fetchResult);
               ALog.i(LIB_TAG, TAG, "revokeMessage,onFailed:" + errorCode + " errorMsg:" + errorMsg);
             }
 
@@ -895,7 +929,7 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
               MessageRevokeInfo messageRevokeInfo =
                   new MessageRevokeInfo(messageBean.getMessage(), null);
               fetchResult.setData(Collections.singletonList(messageRevokeInfo));
-              revokeMessageLiveData.setValue(fetchResult);
+              emitRevokeMessage(fetchResult);
 
               ALog.i(LIB_TAG, TAG, "revokeMessage, onSuccess");
             }
@@ -905,7 +939,10 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
 
   //语音转文字
   public void voiceToText(ChatMessageBean messageBean) {
-    MessageOperateUtils.voiceToText(messageBean, updateMessageLiveData);
+    MessageOperateUtils.voiceToText(
+        messageBean,
+        updateMessageLiveData,
+        (messageClientId, text) -> voiceToTextCache.put(messageClientId, text));
   }
 
   // 翻译消息（手动触发，供 Fragment 调用）
@@ -934,7 +971,7 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
           // 从 in-flight set 移除（无论成功失败）
           translatingMessageIds.remove(messageId);
           // 转发结果到主 LiveData 触发 UI 刷新
-          updateMessageLiveData.setValue(result);
+          emitMessageUpdate(result);
         };
     tempLiveData.observeForever(observerHolder[0]);
     MessageOperateUtils.translateMessage(messageBean, targetLanguage, tempLiveData);
@@ -1364,6 +1401,8 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
           @Override
           public void onError(int errorCode, @Nullable String errorMsg) {
             ALog.e(LIB_TAG, TAG, "sendImageOrVideoMessage onError:" + errorMsg);
+            // 发送失败必须给用户可见反馈，否则表现为"点了没反应"
+            ToastX.showShortToast(R.string.chat_message_send_error);
           }
 
           @Override
@@ -1388,7 +1427,7 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
             String displayName = ChatUtils.getUrlFileName(IMKitClient.getApplicationContext(), uri);
             sendFileMessage(file, displayName);
           } catch (Exception e) {
-            e.printStackTrace();
+            ALog.e(TAG, "exception", e);
           }
         });
   }
@@ -1496,11 +1535,7 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
               ALog.i(LIB_TAG, TAG, "sendMessage progress -->> " + progress);
               if (TextUtils.equals(conversationId, mConversationId)
                   && message.getMessageClientId() != null) {
-                FetchResult<IMMessageProgress> result = new FetchResult<>(LoadStatus.Success);
-                result.setData(new IMMessageProgress(message.getMessageClientId(), progress));
-                result.setType(FetchResult.FetchType.Update);
-                result.setTypeIndex(-1);
-                attachmentProgressMutableLiveData.setValue(result);
+                emitAttachmentProgress(message.getMessageClientId(), progress);
               }
             }
 
@@ -1617,12 +1652,13 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
               return;
             }
             ALog.i(LIB_TAG, TAG, "refreshAnchorMessage onSuccess size:" + param.size());
-            List<ChatMessageBean> beanList = MessageParamBuildUtils.convertToChatBeans(param);
+            List<ChatMessageBean> beanList =
+                applyVoiceToTextCache(MessageParamBuildUtils.convertToChatBeans(param));
             FetchResult<Pair<MessageUpdateType, List<ChatMessageBean>>> result =
                 new FetchResult<>(LoadStatus.Success);
             result.setData(new Pair<>(MessageUpdateType.ReloadMessage, beanList));
             result.setTypeIndex(-1);
-            updateMessageLiveData.setValue(result);
+            emitMessageUpdate(result);
           }
         });
   }
@@ -1778,7 +1814,8 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
     LoadStatus loadStatus =
         (param == null || param.isEmpty()) ? LoadStatus.Finish : LoadStatus.Success;
     messageFetchResult.setLoadStatus(loadStatus);
-    messageFetchResult.setData(MessageParamBuildUtils.convertToChatBeans(param));
+    messageFetchResult.setData(
+        applyVoiceToTextCache(MessageParamBuildUtils.convertToChatBeans(param)));
     if (anchorMsg != null && !needToScrollEnd) {
       messageFetchResult.setExtraInfo(new AnchorScrollInfo(anchorMsg));
     }
@@ -1789,7 +1826,7 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
     }
     messageFetchResult.setTypeIndex(
         direction == V2NIMMessageQueryDirection.V2NIM_QUERY_DIRECTION_DESC ? 0 : -1);
-    messageLiveData.setValue(messageFetchResult);
+    emitMessageList(messageFetchResult);
     if (anchorMsg == null) {
       //AI用户首次加载消息，如果消息为空则本地保存一条欢迎语
       if (AIUserManager.isAIUser(mChatAccountId) && (param == null || param.isEmpty())) {
@@ -1807,7 +1844,7 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
     messageFetchResult.setError(code, R.string.chat_message_fetch_error);
     messageFetchResult.setData(null);
     messageFetchResult.setTypeIndex(-1);
-    messageLiveData.setValue(messageFetchResult);
+    emitMessageList(messageFetchResult);
   }
 
   // **********reply message**************
@@ -1896,11 +1933,7 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
             ALog.i(LIB_TAG, TAG, "replyMessage progress -->> " + progress);
             if (TextUtils.equals(replyMessage.getConversationId(), mConversationId)
                 && message.getMessageClientId() != null) {
-              FetchResult<IMMessageProgress> result = new FetchResult<>(LoadStatus.Success);
-              result.setData(new IMMessageProgress(message.getMessageClientId(), progress));
-              result.setType(FetchResult.FetchType.Update);
-              result.setTypeIndex(-1);
-              attachmentProgressMutableLiveData.setValue(result);
+              emitAttachmentProgress(message.getMessageClientId(), progress);
             }
           }
 
@@ -2042,5 +2075,27 @@ public abstract class ChatBaseViewModel extends BaseViewModel {
     destroyed = true;
     super.onDestroy();
     removeListener();
+    voiceToTextCache.clear();
+  }
+
+  /**
+   * 把本页缓存的语音转文字结果回填到新构造的消息对象上。
+   *
+   * <p>锚定跳转/历史记录锚定/列表重载都会重新查库并重建 ChatMessageBean，内存里的转文字结果会丢； 这里按 clientId 从页面级缓存恢复（仅本页有效，退出页面即丢弃）。
+   */
+  private List<ChatMessageBean> applyVoiceToTextCache(List<ChatMessageBean> beans) {
+    if (beans == null || beans.isEmpty() || voiceToTextCache.isEmpty()) {
+      return beans;
+    }
+    for (ChatMessageBean bean : beans) {
+      if (bean == null) {
+        continue;
+      }
+      String text = voiceToTextCache.get(bean.getMsgClientId());
+      if (!TextUtils.isEmpty(text)) {
+        bean.setVoiceToText(text);
+      }
+    }
+    return beans;
   }
 }

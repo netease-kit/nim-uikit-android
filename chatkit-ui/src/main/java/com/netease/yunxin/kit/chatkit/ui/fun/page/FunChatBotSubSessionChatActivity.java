@@ -61,4 +61,9 @@ public class FunChatBotSubSessionChatActivity extends ChatBaseActivity {
       chatFragment.onNewIntent(intent);
     }
   }
+
+  @Override
+  protected int getBottomBarColorRes() {
+    return R.color.fun_chat_input_bg_color;
+  }
 }

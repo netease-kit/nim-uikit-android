@@ -14,6 +14,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import com.netease.yunxin.kit.common.utils.SizeUtils;
 import com.netease.yunxin.kit.contactkit.ui.R;
@@ -88,7 +89,7 @@ public class FunSearchActivity extends BaseSearchActivity {
     content.setText(getString(R.string.contact_team_be_removed_content));
     title.setText(getString(R.string.contact_team_be_removed_title));
     positiveBut.setText(getString(R.string.selector_sure_without_num));
-    positiveBut.setTextColor(getResources().getColor(R.color.fun_contact_primary_color));
+    positiveBut.setTextColor(ContextCompat.getColor(this, R.color.fun_contact_primary_color));
     // 设置不可取消
     builder.setCancelable(false);
     builder.setView(dialogView);

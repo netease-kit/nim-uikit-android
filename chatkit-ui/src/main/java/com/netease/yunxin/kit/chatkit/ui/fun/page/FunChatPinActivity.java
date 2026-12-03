@@ -35,7 +35,8 @@ public class FunChatPinActivity extends ChatPinBaseActivity {
   @Override
   protected void onCreate(@Nullable Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-    changeStatusBarColor(R.color.fun_chat_secondary_page_bg_color);
+    // 导航栏与状态栏同色（fun 皮肤状态栏为 fun_chat_secondary_page_bg_color）
+    changeSystemBarColor(R.color.fun_chat_secondary_page_bg_color);
     viewBinding.getRoot().setBackgroundResource(R.color.fun_chat_secondary_page_bg_color);
     viewBinding.emptyIv.setImageResource(R.drawable.fun_ic_chat_empty);
   }

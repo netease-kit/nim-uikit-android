@@ -33,7 +33,7 @@ public class FunChatSearchHistoryActivity extends ChatSearchBaseActivity {
 
   @Override
   protected void initViewAndSetContentView(@Nullable Bundle savedInstanceState) {
-    changeStatusBarColor(R.color.fun_chat_secondary_page_bg_color);
+    changeSystemBarColor(R.color.fun_chat_secondary_page_bg_color);
     binding = FunSearchHistoryActivityBinding.inflate(getLayoutInflater());
     setContentView(binding.getRoot());
     searchRV = binding.searchRv;

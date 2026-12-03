@@ -631,7 +631,10 @@ public class MessageBottomLayout extends FrameLayout
     if (mInputState == InputState.input) {
       hideKeyboard();
     } else if (mInputState == InputState.voice) {
+      // 收起语音态时必须把输入模式同步为文本，否则会出现"语音按钮选中 + 文本输入框"的错位，
+      // 导致后续点击语音按钮走 voice 分支、界面无变化（无法切回输入模式）
       recordShow(false, 0);
+      updateState(InputState.input);
     } else if (mInputState == InputState.emoji) {
       emojiShow(false, 0);
     } else if (mInputState == InputState.more) {
@@ -700,12 +703,14 @@ public class MessageBottomLayout extends FrameLayout
 
   //切换到文本输入模式
   public void switchInput() {
-    if (mInputState == InputState.input) {
-      return;
+    // 状态与视图不一致时先拉齐（仅看状态会空转）；已一致时也必须确保键盘展示，
+    // 因为弹窗菜单等流程会先收起键盘，回复后需要重新弹出
+    if (mInputState != InputState.input || mBinding.chatMessageInputEt.getVisibility() != VISIBLE) {
+      recordShow(false, 0);
+      hideCurrentInput();
+      updateState(InputState.input);
     }
-    hideCurrentInput();
     showKeyboard();
-    updateState(InputState.input);
   }
 
   // 切换到语音输入模式
@@ -1010,6 +1015,7 @@ public class MessageBottomLayout extends FrameLayout
         MessageHelper.SMALL_SCALE);
     mBinding.ivReplyClose.setOnClickListener(v -> clearReplyMsg());
     switchInput();
+    setReplyMsgVisible(true);
   }
 
   // 设置输入框内容

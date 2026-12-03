@@ -22,7 +22,7 @@ public class FunTeamInfoActivity extends BaseTeamInfoActivity {
   @Override
   protected void onCreate(@Nullable Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-    changeStatusBarColor(R.color.color_white);
+    changeSystemBarColor(R.color.color_white);
   }
 
   @Override

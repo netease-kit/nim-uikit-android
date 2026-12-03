@@ -80,6 +80,12 @@ public class ChatSettingViewModel extends BaseViewModel {
     return isAIPinLiveData;
   }
 
+  private void emitStickTopResult(LoadStatus status, boolean stickTop) {
+    FetchResult<Boolean> result = new FetchResult<>(status);
+    result.setData(stickTop);
+    stickTopLiveData.setValue(result);
+  }
+
   public void requestData(String accountId) {
     this.currentAccountId = accountId;
     getUserInfo(accountId);
@@ -151,9 +157,7 @@ public class ChatSettingViewModel extends BaseViewModel {
             public void onSuccess(@Nullable V2NIMConversation data) {
               if (data != null) {
                 ALog.d(LIB_TAG, TAG, "getConversationInfo,stickTop:" + data.isStickTop());
-                FetchResult<Boolean> stickTopResult = new FetchResult<>(LoadStatus.Success);
-                stickTopResult.setData(data.isStickTop());
-                stickTopLiveData.setValue(stickTopResult);
+                emitStickTopResult(LoadStatus.Success, data.isStickTop());
               }
             }
           });
@@ -173,9 +177,7 @@ public class ChatSettingViewModel extends BaseViewModel {
             public void onSuccess(@Nullable V2NIMLocalConversation data) {
               if (data != null) {
                 ALog.d(LIB_TAG, TAG, "getConversationInfo,stickTop:" + data.isStickTop());
-                FetchResult<Boolean> stickTopResult = new FetchResult<>(LoadStatus.Success);
-                stickTopResult.setData(data.isStickTop());
-                stickTopLiveData.setValue(stickTopResult);
+                emitStickTopResult(LoadStatus.Success, data.isStickTop());
               }
             }
           });
@@ -361,17 +363,13 @@ public class ChatSettingViewModel extends BaseViewModel {
             @Override
             public void onError(int errorCode, @Nullable String errorMsg) {
               ALog.d(LIB_TAG, TAG, "stickTop,onError:" + errorCode + "," + errorMsg);
-              FetchResult<Boolean> fetchResult = new FetchResult<>(LoadStatus.Error);
-              fetchResult.setData(!isStickTop);
-              stickTopLiveData.setValue(fetchResult);
+              emitStickTopResult(LoadStatus.Error, !isStickTop);
             }
 
             @Override
             public void onSuccess(@Nullable Void data) {
               ALog.d(LIB_TAG, TAG, "stickTop,onSuccess:" + isStickTop);
-              FetchResult<Boolean> fetchResult = new FetchResult<>(LoadStatus.Success);
-              fetchResult.setData(isStickTop);
-              stickTopLiveData.setValue(fetchResult);
+              emitStickTopResult(LoadStatus.Success, isStickTop);
             }
           });
     } else {
@@ -383,17 +381,13 @@ public class ChatSettingViewModel extends BaseViewModel {
             @Override
             public void onError(int errorCode, @Nullable String errorMsg) {
               ALog.d(LIB_TAG, TAG, "stickTop,onError:" + errorCode + "," + errorMsg);
-              FetchResult<Boolean> fetchResult = new FetchResult<>(LoadStatus.Error);
-              fetchResult.setData(!isStickTop);
-              stickTopLiveData.setValue(fetchResult);
+              emitStickTopResult(LoadStatus.Error, !isStickTop);
             }
 
             @Override
             public void onSuccess(@Nullable Void data) {
               ALog.d(LIB_TAG, TAG, "stickTop,onSuccess:" + isStickTop);
-              FetchResult<Boolean> fetchResult = new FetchResult<>(LoadStatus.Success);
-              fetchResult.setData(isStickTop);
-              stickTopLiveData.setValue(fetchResult);
+              emitStickTopResult(LoadStatus.Success, isStickTop);
             }
           });
     }
