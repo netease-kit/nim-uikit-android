@@ -142,6 +142,21 @@ public abstract class NormalChatFragment extends ChatBaseFragment {
       return;
     }
 
+    // 窗口模式（列表后仍有未加载消息）：不能直接追加，否则会留下"窗口末尾 .. 新消息"的断层
+    if (chatView.getMessageListView().hasMoreNewerMessages()) {
+      for (ChatMessageBean message : listFetchResult.getData()) {
+        if (!TextUtils.equals(message.getSenderId(), IMKitClient.account())) {
+          lastMessageList.add(message);
+        }
+      }
+      if (chatView.getMessageListView().canScrollVertically(-1)
+          || chatView.getMessageListView().canScrollVertically(1)) {
+        showMessageScrollToBottom(true);
+      }
+      bufferNewerMessage(listFetchResult.getData());
+      return;
+    }
+
     // Handler 中没有任务时，实时判断用户是否在列表底部
     boolean hasMoreNewer = chatView.getMessageListView().hasMoreNewerMessages();
     boolean isAtBottom = !hasMoreNewer && chatView.getMessageListView().isLastItemVisible();
@@ -254,9 +269,7 @@ public abstract class NormalChatFragment extends ChatBaseFragment {
   @Override
   protected void onRevokeMessage(FetchResult<List<MessageRevokeInfo>> fetchResult) {
     super.onRevokeMessage(fetchResult);
-    if (fetchResult.getData() == null
-        || fetchResult.getData().isEmpty()
-        || lastMessageList.isEmpty()) {
+    if (fetchResult.getData() == null || fetchResult.getData().isEmpty()) {
       return;
     }
     for (MessageRevokeInfo revokeInfo : fetchResult.getData()) {
@@ -268,25 +281,32 @@ public abstract class NormalChatFragment extends ChatBaseFragment {
         }
       }
     }
-    if (!chatView.getMessageListView().isLastItemVisible()) {
-      showMessageScrollToBottom(true);
-    } else {
-      showMessageScrollToBottom(false);
+    refreshMessageTips();
+  }
+
+  @Override
+  protected void onForegroundReady() {
+    if (chatView == null) {
+      return;
     }
+    chatView.getMessageListView().post(this::refreshMessageTips);
+  }
+
+  /** 统一判定"新消息提示"是否展示：有更新的未加载消息、或最后一条不在可视区内时展示 */
+  private void refreshMessageTips() {
+    if (chatView == null) {
+      return;
+    }
+    boolean show =
+        chatView.getMessageListView().hasMoreNewerMessages()
+            || !chatView.getMessageListView().isLastItemVisible();
+    showMessageScrollToBottom(show);
   }
 
   @Override
   protected void onLoadMessage(FetchResult<List<ChatMessageBean>> listFetchResult) {
     super.onLoadMessage(listFetchResult);
-    chatView
-        .getMessageListView()
-        .post(
-            () -> {
-              boolean show =
-                  chatView.getMessageListView().hasMoreNewerMessages()
-                      || !chatView.getMessageListView().isLastItemVisible();
-              showMessageScrollToBottom(show);
-            });
+    chatView.getMessageListView().post(this::refreshMessageTips);
   }
   /**
    * 切换多选状态时，隐藏滚动条
@@ -306,6 +326,10 @@ public abstract class NormalChatFragment extends ChatBaseFragment {
   }
 
   public void showMessageScrollToBottom(boolean isShow) {
+    // 延迟回调可能在页面 detach 后到达，此时读取 getString/getResources 会抛 IllegalStateException
+    if (!isAdded() || getContext() == null || viewBinding == null) {
+      return;
+    }
     if (isShow && !chatView.isMultiSelect()) {
       viewBinding.messageTipsLayout.setVisibility(View.VISIBLE);
       if (lastMessageList.size() > 0) {

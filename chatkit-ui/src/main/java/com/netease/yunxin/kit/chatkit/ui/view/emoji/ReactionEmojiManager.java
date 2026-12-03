@@ -9,8 +9,10 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.util.DisplayMetrics;
 import androidx.collection.LruCache;
 import com.netease.nimlib.sdk.v2.message.V2NIMMessageQuickComment;
+import com.netease.yunxin.kit.chatkit.ui.R;
 import com.netease.yunxin.kit.corekit.im2.IMKitClient;
 import java.io.IOException;
 import java.io.InputStream;
@@ -25,6 +27,7 @@ public final class ReactionEmojiManager {
   private static final String ASSET_DIR = "reaction_emoji/";
   private static final int ASSET_COUNT = 112;
   private static final int ASSET_DENSITY = 320;
+  private static final int DECODE_QUALITY_MULTIPLIER = 2;
   private static final int MAX_QUICK_INDEX_COUNT = 7;
   // Shortcut values are persisted and consumed as 1-based reaction indexes.
   private static final List<Long> DEFAULT_QUICK_INDEXES =
@@ -100,6 +103,15 @@ public final class ReactionEmojiManager {
       options.inDensity = ASSET_DENSITY;
       options.inScreenDensity = context.getResources().getDisplayMetrics().densityDpi;
       options.inTargetDensity = context.getResources().getDisplayMetrics().densityDpi;
+
+      input = context.getAssets().open(assetPath);
+      options.inJustDecodeBounds = true;
+      BitmapFactory.decodeStream(input, null, options);
+      input.close();
+      input = null;
+
+      options.inSampleSize = calculateInSampleSize(options, getTargetSourceSize(context));
+      options.inJustDecodeBounds = false;
       input = context.getAssets().open(assetPath);
       return BitmapFactory.decodeStream(input, null, options);
     } catch (Exception ignored) {
@@ -113,6 +125,32 @@ public final class ReactionEmojiManager {
         }
       }
     }
+  }
+
+  private static int getTargetSourceSize(Context context) {
+    int targetDisplaySize =
+        Math.max(
+                context
+                    .getResources()
+                    .getDimensionPixelSize(R.dimen.chat_message_reaction_emoji_size),
+                context
+                    .getResources()
+                    .getDimensionPixelSize(R.dimen.chat_reaction_popup_emoji_size))
+            * DECODE_QUALITY_MULTIPLIER;
+    int densityDpi = context.getResources().getDisplayMetrics().densityDpi;
+    if (densityDpi <= 0) {
+      densityDpi = DisplayMetrics.DENSITY_DEFAULT;
+    }
+    return Math.max(1, (int) Math.ceil((double) targetDisplaySize * ASSET_DENSITY / densityDpi));
+  }
+
+  private static int calculateInSampleSize(BitmapFactory.Options options, int targetSourceSize) {
+    int sourceSize = Math.max(options.outWidth, options.outHeight);
+    int sampleSize = 1;
+    while (sourceSize / (sampleSize * 2) >= targetSourceSize) {
+      sampleSize *= 2;
+    }
+    return sampleSize;
   }
 
   /** 回复资源已经统一画布规格，不再对单个表情做视觉缩放。 */

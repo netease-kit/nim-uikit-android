@@ -16,6 +16,7 @@ import com.netease.yunxin.kit.chatkit.ui.databinding.CollectionRichTextViewHolde
 import com.netease.yunxin.kit.chatkit.ui.interfaces.IMessageItemClickListener;
 import com.netease.yunxin.kit.chatkit.ui.model.ChatMessageBean;
 import com.netease.yunxin.kit.chatkit.ui.model.CollectionBean;
+import com.netease.yunxin.kit.chatkit.ui.textSelectionHelper.TextLayoutUtils;
 
 /** 收藏消息富文本消息view holder */
 public class CollectionRichTextViewHolder extends CollectionBaseViewHolder {
@@ -75,6 +76,8 @@ public class CollectionRichTextViewHolder extends CollectionBaseViewHolder {
             },
             position,
             null);
+        // 富文本内容与文本消息保持一致：最多 3 行，超出补省略号
+        TextLayoutUtils.limitLinesWithEllipsis(viewBinding.messageContent, 2);
         viewBinding.messageContent.setOnClickListener(
             v -> itemListener.onMessageClick(v, position, message));
         viewBinding.messageTitle.setOnClickListener(

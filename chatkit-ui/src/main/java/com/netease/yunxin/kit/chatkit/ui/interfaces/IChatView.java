@@ -84,6 +84,13 @@ public interface IChatView {
 
   void setTypeState(boolean isTyping);
 
+  /**
+   * 记录"基础标题"（昵称，或含听筒图标的 Spannable）。
+   *
+   * <p>"正在输入"提示会临时占用标题，结束后需要用这个基础标题原样还原， 避免抓到空标题或丢失 ImageSpan。
+   */
+  default void setTitleName(CharSequence title) {}
+
   void hideCurrentInput();
 
   void updateInputHintInfo(String content);

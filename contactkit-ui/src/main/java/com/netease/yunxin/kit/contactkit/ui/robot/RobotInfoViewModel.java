@@ -195,7 +195,14 @@ public class RobotInfoViewModel extends BaseViewModel {
           @Override
           public void onSuccess(V2NIMCreateUserAIBotResult data) {
             String token = data != null ? data.getToken() : null;
-            ALog.d(LIB_TAG, TAG, "createRobot success, token=" + token);
+            // 敏感信息脱敏：只保留可对账的前缀，避免 token 落日志
+            ALog.d(
+                LIB_TAG,
+                TAG,
+                "createRobot success, token="
+                    + (token == null || token.length() <= 6
+                        ? "***"
+                        : token.substring(0, 6) + "***"));
             FetchResult<String> result = new FetchResult<>(LoadStatus.Success);
             result.setData(token);
             createResultLiveData.postValue(result);

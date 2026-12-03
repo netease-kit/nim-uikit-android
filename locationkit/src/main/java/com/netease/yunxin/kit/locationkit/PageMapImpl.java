@@ -158,7 +158,7 @@ public class PageMapImpl
       }
       poiSearch.searchPOIAsyn();
     } catch (AMapException e) {
-      e.printStackTrace();
+      ALog.e(TAG, "exception", e);
     }
   }
 
@@ -222,7 +222,7 @@ public class PageMapImpl
         mLocationClient.setLocationOption(mLocationOption);
         doLocation();
       } catch (Exception e) {
-        e.printStackTrace();
+        ALog.e(TAG, "exception", e);
         ALog.e(TAG, "location active error: " + e.getMessage());
       }
     } else {

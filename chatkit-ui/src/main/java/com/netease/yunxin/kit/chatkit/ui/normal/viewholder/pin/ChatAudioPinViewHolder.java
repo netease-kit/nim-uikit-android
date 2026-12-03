@@ -173,6 +173,9 @@ public class ChatAudioPinViewHolder extends ChatBasePinViewHolder {
               SizeUtils.dp2px(MAX_LENGTH_FOR_AUDIO),
               SizeUtils.dp2px(MIN_LENGTH_FOR_AUDIO + (len - 2) * 8));
     }
+    // 容器在 LinearLayout 里是 width=0dp + weight=1，权重会让显式宽度失效（永远占满一行），
+    // 导致语音气泡看起来都像 60 秒；这里清除权重让按时长计算的宽度生效
+    layoutParams.weight = 0;
     getContainer().setLayoutParams(layoutParams);
     RelativeLayout.LayoutParams aniLp =
         (RelativeLayout.LayoutParams) audioBinding.animation.getLayoutParams();

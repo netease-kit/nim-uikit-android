@@ -7,6 +7,7 @@ package com.netease.yunxin.kit.contactkit.ui.normal.userinfo;
 import android.os.Bundle;
 import android.view.View;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import com.netease.yunxin.kit.contactkit.ui.R;
 import com.netease.yunxin.kit.contactkit.ui.databinding.CommentActivityLayoutBinding;
 import com.netease.yunxin.kit.contactkit.ui.userinfo.BaseCommentActivity;
@@ -18,7 +19,7 @@ public class CommentActivity extends BaseCommentActivity {
     CommentActivityLayoutBinding binding =
         CommentActivityLayoutBinding.inflate(getLayoutInflater());
     titleBar = binding.title;
-    titleBar.setActionTextColor(getResources().getColor(R.color.color_contact_blue_primary));
+    titleBar.setActionTextColor(ContextCompat.getColor(this, R.color.color_contact_blue_primary));
     edtComment = binding.edtComment;
     return binding.getRoot();
   }

@@ -46,8 +46,6 @@ public class FriendVerifyViewModel extends BaseViewModel {
   private String disagreeUserId;
   private final MutableLiveData<FetchResult<List<ContactVerifyInfoBean>>> resultLiveData =
       new MutableLiveData<>();
-  private final FetchResult<List<ContactVerifyInfoBean>> fetchResult =
-      new FetchResult<>(LoadStatus.Finish);
   private final List<ContactVerifyInfoBean> verifyBeanList = new ArrayList<>();
   private final List<ContactVerifyInfoBean> updateList = new ArrayList<>();
 
@@ -55,6 +53,24 @@ public class FriendVerifyViewModel extends BaseViewModel {
 
   public MutableLiveData<FetchResult<List<ContactVerifyInfoBean>>> getFetchResult() {
     return resultLiveData;
+  }
+
+  private void emitResult(FetchResult<List<ContactVerifyInfoBean>> result) {
+    resultLiveData.setValue(result);
+  }
+
+  private void emitResult(
+      LoadStatus status, FetchResult.FetchType type, List<ContactVerifyInfoBean> data) {
+    FetchResult<List<ContactVerifyInfoBean>> result = new FetchResult<>(status);
+    result.setFetchType(type);
+    result.setData(data);
+    emitResult(result);
+  }
+
+  private void emitError(int errorCode, @Nullable String errorMsg) {
+    FetchResult<List<ContactVerifyInfoBean>> result = new FetchResult<>(LoadStatus.Error);
+    result.setError(errorCode, errorMsg);
+    emitResult(result);
   }
 
   public FriendVerifyViewModel() {
@@ -93,10 +109,7 @@ public class FriendVerifyViewModel extends BaseViewModel {
               }
               //更新状态
               if (!update.isEmpty()) {
-                fetchResult.setLoadStatus(LoadStatus.Finish);
-                fetchResult.setData(update);
-                fetchResult.setFetchType(FetchResult.FetchType.Update);
-                resultLiveData.setValue(fetchResult);
+                emitResult(LoadStatus.Finish, FetchResult.FetchType.Update, update);
               }
               if (!newFriends.isEmpty()) {
                 List<ContactVerifyInfoBean> addNotify = new ArrayList<>();
@@ -121,10 +134,7 @@ public class FriendVerifyViewModel extends BaseViewModel {
                   verifyBeanList.add(verifyInfoBean);
                   addNotify.add(verifyInfoBean);
                 }
-                fetchResult.setLoadStatus(LoadStatus.Finish);
-                fetchResult.setData(addNotify);
-                fetchResult.setFetchType(FetchResult.FetchType.Add);
-                resultLiveData.setValue(fetchResult);
+                emitResult(LoadStatus.Finish, FetchResult.FetchType.Add, addNotify);
               }
             }
           }
@@ -140,17 +150,11 @@ public class FriendVerifyViewModel extends BaseViewModel {
             if (!updateList.isEmpty()) {
               List<ContactVerifyInfoBean> update = new ArrayList<>(updateList);
               updateList.clear();
-              fetchResult.setLoadStatus(LoadStatus.Finish);
-              fetchResult.setData(update);
-              fetchResult.setFetchType(FetchResult.FetchType.Update);
-              resultLiveData.setValue(fetchResult);
+              emitResult(LoadStatus.Finish, FetchResult.FetchType.Update, update);
             }
             //update
             if (!add.isEmpty()) {
-              fetchResult.setLoadStatus(LoadStatus.Finish);
-              fetchResult.setData(add);
-              fetchResult.setFetchType(FetchResult.FetchType.Add);
-              resultLiveData.setValue(fetchResult);
+              emitResult(LoadStatus.Finish, FetchResult.FetchType.Add, add);
             }
           }
 
@@ -164,10 +168,7 @@ public class FriendVerifyViewModel extends BaseViewModel {
             List<ContactVerifyInfoBean> update = new ArrayList<>();
             update.add(new ContactVerifyInfoBean(rejectionInfo));
             //更新状态
-            fetchResult.setLoadStatus(LoadStatus.Finish);
-            fetchResult.setData(update);
-            fetchResult.setFetchType(FetchResult.FetchType.Add);
-            resultLiveData.setValue(fetchResult);
+            emitResult(LoadStatus.Finish, FetchResult.FetchType.Add, update);
           }
         };
     ContactRepo.addContactListener(infoObserver);
@@ -175,8 +176,7 @@ public class FriendVerifyViewModel extends BaseViewModel {
 
   public void getFriendVerifyList(boolean nextPage) {
     ALog.d(LIB_TAG, TAG, "fetchVerifyList,nextPage:" + nextPage);
-    fetchResult.setStatus(LoadStatus.Loading);
-    resultLiveData.postValue(fetchResult);
+    resultLiveData.postValue(new FetchResult<>(LoadStatus.Loading));
     if (nextPage && !hasMore) {
       return;
     }
@@ -188,26 +188,23 @@ public class FriendVerifyViewModel extends BaseViewModel {
           @Override
           public void onError(int errorCode, @Nullable String errorMsg) {
             ALog.d(LIB_TAG, TAG, "fetchVerifyList,onError:" + errorCode);
-            fetchResult.setError(errorCode, errorMsg);
-            resultLiveData.setValue(fetchResult);
+            emitError(errorCode, errorMsg);
           }
 
           @Override
           public void onSuccess(@Nullable FriendAddApplicationResult data) {
             ALog.d(LIB_TAG, TAG, "fetchVerifyList,onSuccess:");
-            fetchResult.setStatus(LoadStatus.Success);
             if (data != null && data.getApplications().size() > 0) {
               hasMore = !data.getFinished();
               index = data.getOffset();
               resetMessageStatus(data.getApplications());
               List<ContactVerifyInfoBean> add =
                   mergeSystemMessageList(data.getApplications(), false);
-              fetchResult.setData(add);
+              emitResult(LoadStatus.Success, FetchResult.FetchType.Init, add);
             } else {
               hasMore = false;
-              fetchResult.setData(null);
+              emitResult(LoadStatus.Success, FetchResult.FetchType.Init, null);
             }
-            resultLiveData.setValue(fetchResult);
           }
         });
     getTeamJoinActionInfoList();
@@ -251,11 +248,9 @@ public class FriendVerifyViewModel extends BaseViewModel {
   public void clearNotify() {
     ALog.d(LIB_TAG, TAG, "clearNotify");
     ContactRepo.clearFriendNotification();
-    fetchResult.setLoadStatus(LoadStatus.Finish);
-    fetchResult.setFetchType(FetchResult.FetchType.Remove);
-    fetchResult.setData(new ArrayList<>(verifyBeanList));
+    List<ContactVerifyInfoBean> removed = new ArrayList<>(verifyBeanList);
     verifyBeanList.clear();
-    resultLiveData.setValue(fetchResult);
+    emitResult(LoadStatus.Finish, FetchResult.FetchType.Remove, removed);
   }
 
   public void agree(ContactVerifyInfoBean bean, FetchCallback<Void> callback) {

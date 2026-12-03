@@ -5,6 +5,7 @@
 package com.netease.yunxin.kit.chatkit.ui.common;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.DialogInterface;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -16,15 +17,18 @@ import android.view.Window;
 import android.view.WindowManager;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentManager;
 import com.netease.nimlib.sdk.v2.message.enums.V2NIMMessageType;
 import com.netease.yunxin.kit.chatkit.model.IMMessageInfo;
+import com.netease.yunxin.kit.chatkit.ui.R;
 import com.netease.yunxin.kit.chatkit.ui.custom.RichTextAttachment;
 import com.netease.yunxin.kit.chatkit.ui.databinding.ChatMessageDialogLayoutBinding;
 import com.netease.yunxin.kit.chatkit.ui.interfaces.IMessageItemClickListener;
 import com.netease.yunxin.kit.chatkit.ui.model.ChatMessageBean;
 import com.netease.yunxin.kit.chatkit.ui.view.MarkDownViwUtils;
 import com.netease.yunxin.kit.common.ui.dialog.BaseDialog;
+import java.lang.ref.WeakReference;
 import java.util.Objects;
 
 /** 查看文本消息的弹窗,支持文本消息和富文本消息 PIN页面点击文本消息或者富文本消息，弹出此弹窗 */
@@ -36,6 +40,9 @@ public class WatchTextMessageDialog extends BaseDialog {
   private float curEventY;
   private final Integer rootBgRes;
   private DialogInterface.OnDismissListener onDismissListener;
+  // 弹窗无法覆盖状态栏，故同步宿主状态栏颜色，关闭时恢复
+  private WeakReference<Activity> hostActivityRef;
+  private Integer hostOriginalStatusBarColor;
 
   public WatchTextMessageDialog(Integer rootBgRes) {
     super();
@@ -57,6 +64,7 @@ public class WatchTextMessageDialog extends BaseDialog {
   @Override
   public void onDismiss(@NonNull DialogInterface dialog) {
     super.onDismiss(dialog);
+    restoreHostStatusBarColor();
     if (onDismissListener != null) {
       onDismissListener.onDismiss(dialog);
     }
@@ -169,8 +177,36 @@ public class WatchTextMessageDialog extends BaseDialog {
       layoutParams.height = ViewGroup.LayoutParams.MATCH_PARENT;
       layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
       window.setAttributes(layoutParams);
+      int backgroundColor =
+          ContextCompat.getColor(
+              requireContext(), rootBgRes == null ? R.color.color_white : rootBgRes);
+      window.setStatusBarColor(backgroundColor);
+      window.setNavigationBarColor(backgroundColor);
+      syncHostStatusBarColor(backgroundColor);
     }
     setCancelable(true);
+  }
+
+  /** 弹窗窗口不覆盖状态栏，仅设置弹窗自身 statusBarColor 不会生效； 这里同步修改宿主 Activity 的状态栏颜色，保证与弹窗底色一致，关闭时还原。 */
+  private void syncHostStatusBarColor(int backgroundColor) {
+    Activity activity = getActivity();
+    if (activity == null || activity.getWindow() == null) {
+      return;
+    }
+    hostActivityRef = new WeakReference<>(activity);
+    if (hostOriginalStatusBarColor == null) {
+      hostOriginalStatusBarColor = activity.getWindow().getStatusBarColor();
+    }
+    activity.getWindow().setStatusBarColor(backgroundColor);
+  }
+
+  private void restoreHostStatusBarColor() {
+    Activity activity = hostActivityRef == null ? null : hostActivityRef.get();
+    if (activity != null && activity.getWindow() != null && hostOriginalStatusBarColor != null) {
+      activity.getWindow().setStatusBarColor(hostOriginalStatusBarColor);
+    }
+    hostActivityRef = null;
+    hostOriginalStatusBarColor = null;
   }
 
   public static WatchTextMessageDialog launchDialog(

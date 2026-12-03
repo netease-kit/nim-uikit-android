@@ -91,7 +91,7 @@ public abstract class BaseTeamManagerListActivity extends BaseLocalActivity {
     rootView = initViewAndGetRootView(savedInstanceState);
     checkViews();
     setContentView(rootView);
-    changeStatusBarColor(R.color.color_white);
+    changeSystemBarColor(R.color.color_white);
     viewModel = new ViewModelProvider(this).get(TeamManagerListViewModel.class);
     teamInfo = (V2NIMTeam) getIntent().getSerializableExtra(TeamUIKitConstant.KEY_TEAM_INFO);
     if (teamInfo == null || TextUtils.isEmpty(teamInfo.getTeamId())) {
@@ -206,7 +206,8 @@ public abstract class BaseTeamManagerListActivity extends BaseLocalActivity {
     // 添加或删除群成员员观察者，收到添加和删除员信息后刷新列表
     viewModel
         .getRemoveMembersData()
-        .observeForever(
+        .observe(
+            this,
             listResultInfo -> {
               dismissLoading();
               if (listResultInfo.getLoadStatus() == LoadStatus.Success) {
@@ -220,7 +221,8 @@ public abstract class BaseTeamManagerListActivity extends BaseLocalActivity {
     // 添加管理员观察者，收到添加管理员信息后刷新列表
     viewModel
         .getAddRemoveManagerLiveData()
-        .observeForever(
+        .observe(
+            this,
             listResultInfo -> {
               dismissLoading();
               if (listResultInfo.getLoadStatus() == LoadStatus.Success) {

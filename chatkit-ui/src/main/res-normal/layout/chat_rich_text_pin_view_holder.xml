@@ -27,6 +27,7 @@
         android:textStyle="bold"
         android:textColorLink="@color/color_chat_message_highlight"
         android:linksClickable="true"
+        android:maxLines="1"
         android:singleLine="true" />
     <TextView
         android:id="@+id/messageContent"

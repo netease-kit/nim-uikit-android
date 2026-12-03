@@ -125,8 +125,8 @@ public class ChatSearchFileViewModel extends ChatSearchBaseViewModel {
     if (message == null) {
       return;
     }
-    String conversationName =
-        ChatUserCache.getInstance().getConversationInfo(message.getConversationId());
+    // 取最新显示名（单聊备注优先），避免收藏快照存到旧昵称
+    String conversationName = ChatUserCache.getInstance().getConversationDisplayName(message);
     V2NIMAddCollectionParams params =
         MessageHelper.createCollectionParams(conversationName, message);
     ChatRepo.addCollection(

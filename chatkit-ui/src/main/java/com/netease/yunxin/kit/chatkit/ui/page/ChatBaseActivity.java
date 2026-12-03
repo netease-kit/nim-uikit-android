@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import com.netease.yunxin.kit.chatkit.ui.R;
 import com.netease.yunxin.kit.chatkit.ui.databinding.ChatActivityLayoutBinding;
 import com.netease.yunxin.kit.chatkit.ui.model.CloseChatPageEvent;
 import com.netease.yunxin.kit.common.ui.activities.BaseLocalActivity;
@@ -40,10 +41,17 @@ public abstract class ChatBaseActivity extends BaseLocalActivity {
     EventCenter.registerEventNotify(closeEventNotify);
     binding = ChatActivityLayoutBinding.inflate(LayoutInflater.from(this));
     setContentView(binding.getRoot());
+    // 底部导航栏与聊天下方输入栏背景同色（子类按皮肤覆盖颜色）
+    changeNavigationBarColor(getBottomBarColorRes());
     initChat();
   }
 
   protected abstract void initChat();
+
+  /** 聊天下方输入栏的背景色，底部导航栏与其保持一致；fun 皮肤子类覆盖 */
+  protected int getBottomBarColorRes() {
+    return R.color.color_eef1f4;
+  }
 
   @Override
   protected void onStop() {

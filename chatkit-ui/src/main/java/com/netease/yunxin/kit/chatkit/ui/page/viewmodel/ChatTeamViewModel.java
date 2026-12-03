@@ -25,9 +25,11 @@ import com.netease.yunxin.kit.chatkit.impl.TeamListenerImpl;
 import com.netease.yunxin.kit.chatkit.model.IMMessageInfo;
 import com.netease.yunxin.kit.chatkit.repo.ChatRepo;
 import com.netease.yunxin.kit.chatkit.repo.TeamRepo;
+import com.netease.yunxin.kit.chatkit.ui.R;
 import com.netease.yunxin.kit.chatkit.ui.common.ChatUserCache;
 import com.netease.yunxin.kit.chatkit.ui.model.ChatMessageBean;
 import com.netease.yunxin.kit.chatkit.ui.model.TopStickyMessage;
+import com.netease.yunxin.kit.common.ui.utils.ToastX;
 import com.netease.yunxin.kit.common.ui.viewmodel.FetchResult;
 import com.netease.yunxin.kit.common.ui.viewmodel.LoadStatus;
 import com.netease.yunxin.kit.corekit.event.EventCenter;
@@ -464,6 +466,8 @@ public class ChatTeamViewModel extends ChatBaseViewModel {
               @Override
               public void onError(int errorCode, String errorMsg) {
                 ALog.i(LIB_TAG, TAG, "addStickyMessage,onFailed:" + errorCode);
+                // 置顶失败要有提示，避免用户以为已生效
+                ToastX.showShortToast(R.string.chat_server_request_fail);
               }
             });
       }
@@ -528,6 +532,8 @@ public class ChatTeamViewModel extends ChatBaseViewModel {
               @Override
               public void onError(int errorCode, String errorMsg) {
                 ALog.i(LIB_TAG, TAG, "removeStickyMessage,onFailed:" + errorCode);
+                // 取消置顶失败要有提示
+                ToastX.showShortToast(R.string.chat_server_request_fail);
               }
             });
       }

@@ -38,4 +38,5 @@
     <string name="chat_bot_sub_session_auto_title_video">視頻消息</string>
     <string name="chat_bot_sub_session_auto_title_location">位置</string>
     <string name="chat_bot_sub_session_auto_title_message">消息</string>
+    <string name="chat_audio_download_failed">語音載入失敗，請重試</string>
 </resources>

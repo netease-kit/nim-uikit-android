@@ -426,4 +426,5 @@
     <string name="chat_translate_hide">隐藏</string>
     <!-- 群通知未知消息类型 -->
     <string name="chat_team_unknown_message">未知消息</string>
+    <string name="chat_audio_download_failed">语音加载失败，请重试</string>
 </resources>

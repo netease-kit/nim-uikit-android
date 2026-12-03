@@ -67,7 +67,7 @@ public abstract class BaseTeamMemberSelectActivity extends BaseLocalActivity {
     rootView = initViewAndGetRootView(savedInstanceState);
     checkViews();
     setContentView(rootView);
-    changeStatusBarColor(R.color.color_white);
+    changeSystemBarColor(R.color.color_white);
     V2NIMTeam teamInfo = (V2NIMTeam) getIntent().getSerializableExtra(KEY_TEAM_INFO);
     maxCount =
         getIntent()
