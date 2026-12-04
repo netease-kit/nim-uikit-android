@@ -6,6 +6,7 @@ package com.netease.yunxin.kit.chatkit.ui.view.media;
 
 import android.content.Context;
 import android.content.Intent;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.CountDownTimer;
@@ -38,6 +39,35 @@ public class SimpleVideoPlayer extends ConstraintLayout {
   private boolean isSurfaceCreated = false;
   private CountDownTimer actionsCountDown;
   private int currentPosition = -1;
+  private AudioManager audioManager;
+
+  /**
+   * 音频焦点监听：来电/其他应用占用音频时停止播放。 视频播放器此前不参与音频焦点管理，来电时拿不到中断信号（仅靠 Activity.onPause 兜底，
+   * 悬浮来电等场景不触发），导致视频继续播放。
+   */
+  private final AudioManager.OnAudioFocusChangeListener audioFocusChangeListener =
+      focusChange -> {
+        ALog.d(TAG, "onAudioFocusChange:" + focusChange);
+        switch (focusChange) {
+          case AudioManager.AUDIOFOCUS_LOSS:
+          case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
+            // 停止播放（不自动恢复，避免通话结束后突然出声）；回调可能在非主线程
+            post(this::pauseVideo);
+            break;
+          case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
+            if (mediaPlayer != null && mediaPlayer.isPlaying()) {
+              mediaPlayer.setVolume(0.1f, 0.1f);
+            }
+            break;
+          case AudioManager.AUDIOFOCUS_GAIN:
+            if (mediaPlayer != null) {
+              mediaPlayer.setVolume(1.0f, 1.0f);
+            }
+            break;
+          default:
+            break;
+        }
+      };
 
   public enum PlayState {
     playing,
@@ -176,7 +206,7 @@ public class SimpleVideoPlayer extends ConstraintLayout {
         mediaPlayer.setDataSource(videoFilePath);
       } catch (Exception e) {
         ToastX.showShortToast(R.string.chat_message_video_fail_try_again);
-        e.printStackTrace();
+        ALog.e(TAG, "exception", e);
         return;
       }
 
@@ -185,10 +215,35 @@ public class SimpleVideoPlayer extends ConstraintLayout {
     }
   }
 
+  private void requestAudioFocus() {
+    if (audioManager == null) {
+      Context context = getContext();
+      if (context != null) {
+        audioManager =
+            (AudioManager) context.getApplicationContext().getSystemService(Context.AUDIO_SERVICE);
+      }
+    }
+    if (audioManager != null) {
+      int result =
+          audioManager.requestAudioFocus(
+              audioFocusChangeListener,
+              AudioManager.STREAM_MUSIC,
+              AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+      ALog.d(TAG, "requestAudioFocus result:" + result);
+    }
+  }
+
+  private void abandonAudioFocus() {
+    if (audioManager != null) {
+      audioManager.abandonAudioFocus(audioFocusChangeListener);
+    }
+  }
+
   private void resumeVideo() {
     binding.videoPlay.setVisibility(GONE);
     binding.videoProgressAction.setImageResource(R.drawable.ic_video_pause);
     if (mediaPlayer != null && !mediaPlayer.isPlaying()) {
+      requestAudioFocus();
       mediaPlayer.start();
       playState = PlayState.playing;
       postDelayed(timeRunnable, 100);
@@ -240,6 +295,7 @@ public class SimpleVideoPlayer extends ConstraintLayout {
     mediaPlayer.setOnPreparedListener(
         mp -> {
           playState = PlayState.playing;
+          requestAudioFocus();
           mediaPlayer.start();
           initVideoSize();
           postDelayed(timeRunnable, 100);
@@ -322,6 +378,7 @@ public class SimpleVideoPlayer extends ConstraintLayout {
   }
 
   public void onPause() {
+    abandonAudioFocus();
     if (mediaPlayer != null) {
       if (mediaPlayer.isPlaying()) {
         playState = PlayState.stop;
@@ -339,6 +396,7 @@ public class SimpleVideoPlayer extends ConstraintLayout {
   }
 
   public void onDestroy() {
+    abandonAudioFocus();
     if (actionsCountDown != null) {
       actionsCountDown.cancel();
       actionsCountDown = null;

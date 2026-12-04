@@ -16,6 +16,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import com.netease.yunxin.kit.chatkit.IMKitConfigCenter;
 import com.netease.yunxin.kit.common.ui.viewmodel.FetchResult;
@@ -190,7 +191,8 @@ public class FunConversationFragment extends ConversationBaseFragment {
 
           Paint paint = new Paint();
           paint.setColor(
-              parent.getResources().getColor(R.color.fun_conversation_item_divide_line_color));
+              ContextCompat.getColor(
+                  parent.getContext(), R.color.fun_conversation_item_divide_line_color));
           canvas.drawRect(left, top, right, bottom, paint);
         }
       }

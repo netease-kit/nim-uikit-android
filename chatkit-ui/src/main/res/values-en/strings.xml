@@ -450,4 +450,5 @@
     <string name="chat_translate_hide">Hide</string>
     <!-- 群通知未知消息类型 -->
     <string name="chat_team_unknown_message">Unknown message</string>
+    <string name="chat_audio_download_failed">Audio message download failed, please retry</string>
 </resources>

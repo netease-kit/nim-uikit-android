@@ -58,11 +58,28 @@ public class ChatMessageListView extends RecyclerView implements IMessageData {
   private boolean hasMoreForwardMessages;
 
   private boolean hasMoreNewerMessages;
+  // 加载去重：同一锚点在短时间内只请求一次（实测一次滑动会连发 3 次同一页请求）
+  private static final long LOAD_MORE_MIN_INTERVAL_MS = 800;
+  private long lastLoadMoreForwardAt;
+  private String lastLoadMoreForwardAnchorId;
+  private long lastLoadMoreBackgroundAt;
+  private String lastLoadMoreBackgroundAnchorId;
 
   /** Whether a size change should keep the list following the bottom. */
   private boolean followBottomOnSizeChanged;
 
   // 防抖滚动任务：多条消息快速到来时只执行最后一次滚底
+  /** 滚动结束通知：延迟任务统一走这里，视图销毁后不再回调（避免 Fragment detach 后读取资源崩溃） */
+  private final Runnable notifyScrollEndRunnable =
+      () -> {
+        if (getContext() == null || !isAttachedToWindow() || onListViewEventListeners.isEmpty()) {
+          return;
+        }
+        for (OnListViewEventListener listener : onListViewEventListeners) {
+          listener.onListViewScrollEnd();
+        }
+      };
+
   private final Runnable scrollToEndRunnable =
       () -> {
         if (messageAdapter != null) {
@@ -141,15 +158,7 @@ public class ChatMessageListView extends RecyclerView implements IMessageData {
   @Override
   public void scrollToPosition(int position) {
     super.scrollToPosition(position);
-    this.postDelayed(
-        () -> {
-          if (!onListViewEventListeners.isEmpty()) {
-            for (OnListViewEventListener listener : onListViewEventListeners) {
-              listener.onListViewScrollEnd();
-            }
-          }
-        },
-        100);
+    this.postDelayed(notifyScrollEndRunnable, 100);
   }
 
   //设置列表RecyclerView的数据加载停靠位置
@@ -492,20 +501,19 @@ public class ChatMessageListView extends RecyclerView implements IMessageData {
         > BarUtils.getStatusBarHeight(getContext()) + BarUtils.getNavBarHeight(getContext())) {
       if (followBottomOnSizeChanged) {
         scrollToEnd();
-        this.postDelayed(
-            () -> {
-              if (!onListViewEventListeners.isEmpty()) {
-                for (OnListViewEventListener listener : onListViewEventListeners) {
-                  listener.onListViewScrollEnd();
-                }
-              }
-            },
-            100);
+        this.postDelayed(notifyScrollEndRunnable, 100);
       } else if (hasMoreNewerMessages) {
         scrollBy(0, oldh - h);
       }
     }
     super.onSizeChanged(w, h, oldw, oldh);
+  }
+
+  @Override
+  protected void onDetachedFromWindow() {
+    removeCallbacks(notifyScrollEndRunnable);
+    removeCallbacks(scrollToEndRunnable);
+    super.onDetachedFromWindow();
   }
 
   @Override
@@ -517,9 +525,13 @@ public class ChatMessageListView extends RecyclerView implements IMessageData {
         LinearLayoutManager layoutManager = (LinearLayoutManager) getLayoutManager();
         int firstPosition = layoutManager.findFirstCompletelyVisibleItemPosition();
         if (firstPosition <= 0 && hasMoreForwardMessages) {
-          loadHandler.loadMoreForward(messageAdapter.getFirstMessage());
+          if (!isLoadMoreThrottled(true)) {
+            loadHandler.loadMoreForward(messageAdapter.getFirstMessage());
+          }
         } else if (isLastItemVisibleCompleted() && hasMoreNewerMessages) {
-          loadHandler.loadMoreBackground(messageAdapter.getLastMessage());
+          if (!isLoadMoreThrottled(false)) {
+            loadHandler.loadMoreBackground(messageAdapter.getLastMessage());
+          }
         }
       }
       refreshTeamMessageReceipt();
@@ -535,6 +547,36 @@ public class ChatMessageListView extends RecyclerView implements IMessageData {
         }
       }
     }
+  }
+
+  /**
+   * 加载去重：同一锚点 {@link #LOAD_MORE_MIN_INTERVAL_MS} 内重复触发只保留一次。
+   *
+   * @param forward true=向上加载更早消息，false=向下加载更新消息
+   * @return true 表示应忽略本次触发
+   */
+  private boolean isLoadMoreThrottled(boolean forward) {
+    ChatMessageBean anchor =
+        messageAdapter == null
+            ? null
+            : (forward ? messageAdapter.getFirstMessage() : messageAdapter.getLastMessage());
+    String anchorId = anchor == null ? null : anchor.getMsgClientId();
+    long now = android.os.SystemClock.elapsedRealtime();
+    String lastAnchorId = forward ? lastLoadMoreForwardAnchorId : lastLoadMoreBackgroundAnchorId;
+    long lastAt = forward ? lastLoadMoreForwardAt : lastLoadMoreBackgroundAt;
+    if (anchorId != null
+        && anchorId.equals(lastAnchorId)
+        && now - lastAt < LOAD_MORE_MIN_INTERVAL_MS) {
+      return true;
+    }
+    if (forward) {
+      lastLoadMoreForwardAnchorId = anchorId;
+      lastLoadMoreForwardAt = now;
+    } else {
+      lastLoadMoreBackgroundAnchorId = anchorId;
+      lastLoadMoreBackgroundAt = now;
+    }
+    return false;
   }
 
   @Override

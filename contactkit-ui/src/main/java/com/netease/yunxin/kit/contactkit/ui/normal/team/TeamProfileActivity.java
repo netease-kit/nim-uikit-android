@@ -20,7 +20,7 @@ public class TeamProfileActivity extends BaseTeamProfileActivity {
     tvTeamName = binding.tvName;
     tvTeamDesc = binding.tvIntroduceContent;
     tvTeamId = binding.tvAccount;
-    tvTeamOwner = binding.tvCommentName;
+    tvTeamOwner = binding.tvTeamOwner;
     tvChat = binding.tvChat;
     return binding.getRoot();
   }

@@ -9,6 +9,7 @@ import static com.netease.yunxin.kit.chatkit.ui.ChatKitUIConstant.LIB_TAG;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.TextUtils;
@@ -60,7 +61,7 @@ public class FunChatP2PFragment extends FunChatFragment {
   /** 标记当前会话对端是否为 AI 机器人，用于头像点击跳转判断 */
   private boolean isAIBot = false;
 
-  private final Handler handler = new Handler();
+  private final Handler handler = new Handler(Looper.getMainLooper());
 
   private final Runnable stopTypingRunnable = () -> chatView.setTypeState(false);
 
@@ -144,18 +145,24 @@ public class FunChatP2PFragment extends FunChatFragment {
       name = String.format(onlineFormat, name, onlineStatus);
     }
     if (ChatKitClient.isEarphoneMode()) {
-      SpannableString spannable = new SpannableString(name + "v");
       Drawable icon =
           ResourcesCompat.getDrawable(getResources(), R.drawable.ic_chat_audio_earphone, null);
-      int iconSize = getResources().getDimensionPixelSize(R.dimen.chat_earphone_icon_size);
-      if (icon != null) {
+      // 图标取不到时不拼占位符，避免标题里出现字母 "v"
+      if (icon == null) {
+        chatView.setTitleName(name);
+        chatView.getTitleBar().setTitle(name);
+      } else {
+        SpannableString spannable = new SpannableString(name + EARPHONE_ICON_PLACEHOLDER);
+        int iconSize = getResources().getDimensionPixelSize(R.dimen.chat_earphone_icon_size);
         icon.setBounds(0, 0, iconSize, iconSize); // 宽高根据需求调整
         ImageSpan imageSpan = new ImageSpan(icon, ImageSpan.ALIGN_BASELINE); // 图标与文字基线对齐
         int start = name.length();
         spannable.setSpan(imageSpan, start, start + 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        chatView.setTitleName(spannable);
+        chatView.getTitleBar().setTitle(spannable);
       }
-      chatView.getTitleBar().setTitle(spannable);
     } else {
+      chatView.setTitleName(name);
       chatView.getTitleBar().setTitle(name);
     }
     List<String> accountList = new ArrayList<>();

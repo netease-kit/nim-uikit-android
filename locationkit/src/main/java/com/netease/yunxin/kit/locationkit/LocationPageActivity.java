@@ -7,6 +7,7 @@ import static com.netease.yunxin.kit.chatkit.ui.ChatKitUIConstant.LIB_TAG;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
@@ -58,7 +59,7 @@ public class LocationPageActivity extends BaseLocalActivity {
       ALog.e(TAG, "IPageMapProvider not config!");
       emptyPage();
     } else {
-      searchHandler = new Handler();
+      searchHandler = new Handler(Looper.getMainLooper());
       initView(savedInstanceState);
     }
     if (!LocationUtils.isLocationEnable(this)) {

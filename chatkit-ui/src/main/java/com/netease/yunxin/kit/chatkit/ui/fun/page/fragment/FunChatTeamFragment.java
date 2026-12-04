@@ -22,6 +22,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
+import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import com.netease.nimlib.sdk.v2.conversation.enums.V2NIMConversationType;
@@ -89,7 +90,11 @@ public class FunChatTeamFragment extends FunChatFragment {
     ALog.d(LIB_TAG, TAG, "initData");
     // 如果群信息为空，且accountId为空，直接关闭页面
     if (teamInfo == null && TextUtils.isEmpty(accountId)) {
-      getActivity().finish();
+      // Fragment 可能尚未 attach 或已 detach，先取局部引用再判空，避免重复调用 getActivity()
+      FragmentActivity hostActivity = getActivity();
+      if (hostActivity != null) {
+        hostActivity.finish();
+      }
       return;
     }
     if (TextUtils.isEmpty(accountId)) {
@@ -139,18 +144,24 @@ public class FunChatTeamFragment extends FunChatFragment {
       }
       String name = teamInfo.getName();
       if (ChatKitClient.isEarphoneMode()) {
-        SpannableString spannable = new SpannableString(name + "v");
         Drawable icon =
             ResourcesCompat.getDrawable(getResources(), R.drawable.ic_chat_audio_earphone, null);
-        int iconSize = getResources().getDimensionPixelSize(R.dimen.chat_earphone_icon_size);
-        if (icon != null) {
+        // 图标取不到时不拼占位符，避免标题里出现字母 "v"
+        if (icon == null) {
+          chatView.setTitleName(name);
+          chatView.getTitleBar().setTitle(name);
+        } else {
+          SpannableString spannable = new SpannableString(name + EARPHONE_ICON_PLACEHOLDER);
+          int iconSize = getResources().getDimensionPixelSize(R.dimen.chat_earphone_icon_size);
           icon.setBounds(0, 0, iconSize, iconSize); // 宽高根据需求调整
           ImageSpan imageSpan = new ImageSpan(icon, ImageSpan.ALIGN_BASELINE); // 图标与文字基线对齐
           int start = name.length();
           spannable.setSpan(imageSpan, start, start + 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+          chatView.setTitleName(spannable);
+          chatView.getTitleBar().setTitle(spannable);
         }
-        chatView.getTitleBar().setTitle(spannable);
       } else {
+        chatView.setTitleName(name);
         chatView.getTitleBar().setTitle(name);
       }
     } else {
@@ -390,6 +401,10 @@ public class FunChatTeamFragment extends FunChatFragment {
   // 接受消息
   @Override
   protected void onReceiveMessage(FetchResult<List<ChatMessageBean>> listFetchResult) {
+    if (!isAdded() || getContext() == null) {
+      // 页面已 detach：回调里读资源会抛 IllegalStateException
+      return;
+    }
     super.onReceiveMessage(listFetchResult);
     if (listFetchResult != null && listFetchResult.getData() != null) {
       List<ChatMessageBean> messageList = listFetchResult.getData();

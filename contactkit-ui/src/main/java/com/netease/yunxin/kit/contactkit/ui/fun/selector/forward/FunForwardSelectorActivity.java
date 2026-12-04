@@ -6,6 +6,7 @@ package com.netease.yunxin.kit.contactkit.ui.fun.selector.forward;
 
 import android.os.Bundle;
 import android.view.View;
+import androidx.core.content.ContextCompat;
 import com.netease.yunxin.kit.chatkit.IMKitConfigCenter;
 import com.netease.yunxin.kit.common.utils.SizeUtils;
 import com.netease.yunxin.kit.contactkit.ui.R;
@@ -74,7 +75,7 @@ public class FunForwardSelectorActivity extends BaseForwardSelectorActivity {
     titleBar
         .setActionText(getString(R.string.selector_finish_without_number))
         .setActionBackgroundRes(R.drawable.fun_selector_finish_bg)
-        .setActionTextColor(getResources().getColor(R.color.color_white));
+        .setActionTextColor(ContextCompat.getColor(this, R.color.color_white));
     titleBar
         .getActionTextView()
         .setPadding(

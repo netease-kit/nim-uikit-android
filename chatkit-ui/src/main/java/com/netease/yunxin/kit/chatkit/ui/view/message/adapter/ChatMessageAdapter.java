@@ -35,6 +35,7 @@ import com.netease.yunxin.kit.chatkit.ui.interfaces.IMessageReader;
 import com.netease.yunxin.kit.chatkit.ui.model.ChatMessageBean;
 import com.netease.yunxin.kit.chatkit.ui.textSelectionHelper.SelectableTextHelper;
 import com.netease.yunxin.kit.chatkit.ui.view.message.MessageProperties;
+import com.netease.yunxin.kit.chatkit.ui.view.message.audio.ChatMessageAudioControl;
 import com.netease.yunxin.kit.chatkit.ui.view.message.viewholder.CommonBaseMessageViewHolder;
 import com.netease.yunxin.kit.corekit.im2.model.IMMessageProgress;
 import java.util.ArrayList;
@@ -198,6 +199,7 @@ public class ChatMessageAdapter extends RecyclerView.Adapter<CommonBaseMessageVi
       //刷新消息之间的时间是否需要展示
       notifyItemChanged(pos + messages.size());
     }
+    prefetchRecentAudio();
   }
 
   private void loadReplyInfo(List<ChatMessageBean> messages) {
@@ -526,6 +528,7 @@ public class ChatMessageAdapter extends RecyclerView.Adapter<CommonBaseMessageVi
     }
     removeSameMessage(message);
     messageList.addAll(0, message);
+    prefetchRecentAudio();
     //刷新消息之间的时间是否需要展示
     ChatUtils.updateShowTimeText(messageList, 0);
     for (ChatMessageBean messageBean : message) {
@@ -605,6 +608,11 @@ public class ChatMessageAdapter extends RecyclerView.Adapter<CommonBaseMessageVi
     }
     long prevTime = messageList.get(ans - 1).getCreateTime();
     return prevTime < messageCreateTime ? ans : -1;
+  }
+
+  /** 从已加载的消息里预取最近几条语音，减少首次点击时的等待（不额外查询消息） */
+  private void prefetchRecentAudio() {
+    ChatMessageAudioControl.getInstance().prefetchAudio(messageList, 5);
   }
 
   public List<ChatMessageBean> getMessageList() {

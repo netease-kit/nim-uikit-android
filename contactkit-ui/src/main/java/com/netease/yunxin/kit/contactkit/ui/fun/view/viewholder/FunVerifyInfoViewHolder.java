@@ -9,6 +9,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import com.netease.yunxin.kit.common.ui.utils.AvatarColor;
 import com.netease.yunxin.kit.common.utils.SizeUtils;
 import com.netease.yunxin.kit.contactkit.ui.R;
@@ -56,9 +57,9 @@ public class FunVerifyInfoViewHolder extends BaseContactViewHolder {
 
     if (infoBean.data.getUnread()) {
       binding.rootView.setBackgroundColor(
-          context.getResources().getColor(R.color.color_contact_hover_bg));
+          ContextCompat.getColor(context, R.color.color_contact_hover_bg));
     } else {
-      binding.rootView.setBackgroundColor(context.getResources().getColor(R.color.color_white));
+      binding.rootView.setBackgroundColor(ContextCompat.getColor(context, R.color.color_white));
     }
 
     switch (info.getStatus()) {

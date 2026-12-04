@@ -253,7 +253,8 @@ public class ChatBotSubSessionChatFragment extends ChatP2PFragment {
 
   @Override
   public void showMessageScrollToBottom(boolean isShow) {
-    if (botSubSessionBinding == null) {
+    // 延迟回调可能在页面 detach 后到达，此时读取 getString/getResources 会抛 IllegalStateException
+    if (!isAdded() || getContext() == null || botSubSessionBinding == null) {
       return;
     }
     if (isShow && !chatView.isMultiSelect()) {

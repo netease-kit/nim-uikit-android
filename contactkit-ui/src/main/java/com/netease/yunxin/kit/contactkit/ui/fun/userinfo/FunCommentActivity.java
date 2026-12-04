@@ -8,6 +8,7 @@ import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.View;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import com.netease.yunxin.kit.common.ui.widgets.BackTitleBar;
 import com.netease.yunxin.kit.contactkit.ui.R;
 import com.netease.yunxin.kit.contactkit.ui.databinding.FunCommentActivityLayoutBinding;
@@ -20,7 +21,7 @@ public class FunCommentActivity extends BaseCommentActivity {
     FunCommentActivityLayoutBinding binding =
         FunCommentActivityLayoutBinding.inflate(getLayoutInflater());
     titleBar = binding.title;
-    titleBar.setActionTextColor(getResources().getColor(R.color.fun_contact_primary_color));
+    titleBar.setActionTextColor(ContextCompat.getColor(this, R.color.fun_contact_primary_color));
     edtComment = binding.edtComment;
     return binding.getRoot();
   }

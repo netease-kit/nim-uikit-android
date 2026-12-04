@@ -7,6 +7,7 @@ package com.netease.yunxin.kit.chatkit.ui.normal.view.message.viewholder;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import com.netease.yunxin.kit.chatkit.ui.R;
@@ -19,6 +20,8 @@ import com.netease.yunxin.kit.chatkit.ui.model.ChatMessageBean;
 import com.netease.yunxin.kit.chatkit.ui.textSelectionHelper.SelectableTextHelper;
 
 public class ChatRichTextMessageViewHolder extends NormalChatBaseMessageViewHolder {
+  /** 布局中标题在有正文时的底部留白，仅标题消息会临时改成与顶部一致 */
+  private int titleBottomPaddingWithBody = -1;
 
   protected NormalChatMessageRichTextViewHolderBinding viewBinding;
 
@@ -34,6 +37,23 @@ public class ChatRichTextMessageViewHolder extends NormalChatBaseMessageViewHold
             LayoutInflater.from(parent.getContext()), getMessageContentContainer(), true);
   }
 
+  /**
+   * 仅标题的换行消息：内容区为 GONE，标题底部留白需要补齐到与顶部一致，避免气泡上下间距不一致。
+   *
+   * @param titleOnly 是否只展示标题
+   */
+  private void applyTitleOnlyPadding(boolean titleOnly) {
+    TextView title = viewBinding.messageTitle;
+    if (titleBottomPaddingWithBody < 0) {
+      titleBottomPaddingWithBody = title.getPaddingBottom();
+    }
+    title.setPaddingRelative(
+        title.getPaddingStart(),
+        title.getPaddingTop(),
+        title.getPaddingEnd(),
+        titleOnly ? title.getPaddingTop() : titleBottomPaddingWithBody);
+  }
+
   @Override
   public void bindData(ChatMessageBean message, ChatMessageBean lastMessage) {
     super.bindData(message, lastMessage);
@@ -42,6 +62,7 @@ public class ChatRichTextMessageViewHolder extends NormalChatBaseMessageViewHold
         && message.getMessageData().getAttachment() instanceof RichTextAttachment) {
       RichTextAttachment attachment = (RichTextAttachment) message.getMessageData().getAttachment();
       if (attachment != null) {
+        applyTitleOnlyPadding(TextUtils.isEmpty(attachment.body));
         if (!TextUtils.isEmpty(message.getKeyword())) {
           MessageHelper.identifyFaceExpressionAndHighlight(
               viewBinding.getRoot().getContext(),

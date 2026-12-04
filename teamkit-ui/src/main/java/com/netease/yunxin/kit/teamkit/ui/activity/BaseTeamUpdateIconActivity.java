@@ -22,6 +22,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.Group;
+import androidx.lifecycle.ViewModelProvider;
 import com.netease.yunxin.kit.chatkit.repo.ResourceRepo;
 import com.netease.yunxin.kit.common.ui.activities.BaseLocalActivity;
 import com.netease.yunxin.kit.common.ui.photo.BasePhotoChoiceDialog;
@@ -39,7 +40,7 @@ import java.util.Objects;
 
 /** 群头像修改界面基类 子类需要实现{@link #initViewAndGetRootView(Bundle)}方法，返回界面的根布局 */
 public abstract class BaseTeamUpdateIconActivity extends BaseLocalActivity {
-  protected final TeamSettingViewModel model = new TeamSettingViewModel();
+  protected TeamSettingViewModel model;
 
   private View rootView;
   protected View cancelView;
@@ -62,6 +63,7 @@ public abstract class BaseTeamUpdateIconActivity extends BaseLocalActivity {
   @Override
   protected void onCreate(@Nullable Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+    model = new ViewModelProvider(this).get(TeamSettingViewModel.class);
     rootView = initViewAndGetRootView(savedInstanceState);
     checkViews();
     setContentView(rootView);
@@ -74,7 +76,7 @@ public abstract class BaseTeamUpdateIconActivity extends BaseLocalActivity {
     groupPrivilege.setVisibility(hasUpdatePrivilege ? View.VISIBLE : View.GONE);
 
     ivIcon.setData(lastUrl, teamName, ColorUtils.avatarColor(teamId));
-    changeStatusBarColor(R.color.color_team_page_bg);
+    changeSystemBarColor(R.color.color_team_page_bg);
     ivCamera.setOnClickListener(v -> choicePhoto());
 
     int index = TeamIconUtils.getDefaultIconUrlIndex(lastUrl, isCircle());
